@@ -582,9 +582,9 @@
     <string name="sub_hours">%1$d hr</string>
     <string name="sub_day">1 day</string>
     <string name="ui_pull_next_chapter">Scroll up at the end to open the next chapter</string>
-    <string name="connection_disconnect_first">Disconnect the current PC before pairing another.</string>
-    <string name="connection_disconnect">Disconnect PC</string>
-    <string name="connection_disconnect_notice">Local data is kept. Sync pending changes before disconnecting. Pair again to reconnect.</string>
+    <string name="connection_disconnect_first">Unpair the current PC before pairing another.</string>
+    <string name="connection_disconnect">Unpair PC</string>
+    <string name="connection_disconnect_notice">Local data is kept. Sync pending changes before unpairing. Pair again to reconnect.</string>
     <string name="connection_choose_one">Choose one PC</string>
     <string name="connection_legacy_notice">Only one PC can be paired. Keep one connection; other credentials are removed, but their local data is retained. Sync unsent changes before proceeding.</string>
     <string name="connection_single_notice">One PC per Android device. This PC may connect to multiple Android devices.</string>
