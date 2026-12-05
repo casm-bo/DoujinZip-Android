@@ -22,6 +22,11 @@ class BrowserPreferenceStore(context: Context) {
     private val preferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
     fun loadLastDesktopSync(): Long = preferences.getLong("last_desktop_sync", 0L)
     fun saveLastDesktopSync(value: Long) { preferences.edit().putLong("last_desktop_sync", value).apply() }
+    fun loadDesktopLibrarySnapshot(profileId: String): String? =
+        preferences.getString("desktop_library_snapshot:$profileId", null)
+    fun saveDesktopLibrarySnapshot(profileId: String, digest: String) {
+        preferences.edit().putString("desktop_library_snapshot:$profileId", digest).apply()
+    }
 
     @Synchronized
     fun rememberLibraryScope(libraryId: String, fallback: String): String {

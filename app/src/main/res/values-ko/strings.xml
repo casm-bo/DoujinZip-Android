@@ -588,7 +588,8 @@
     <string name="connection_choose_one">사용할 PC 한 대 선택</string>
     <string name="connection_legacy_notice">PC는 한 대만 연결할 수 있습니다. 선택한 연결만 유지하며 다른 인증 정보는 제거합니다. 로컬 데이터는 유지됩니다. 미반영 변경이 있으면 먼저 동기화하세요.</string>
     <string name="connection_single_notice">안드로이드 기기는 PC 한 대에 연결됩니다. PC는 여러 안드로이드 기기와 연결할 수 있습니다.</string>
-    <string name="connection_last_sync">마지막 라이브러리 동기화 성공: %1$s</string>
+    <string name="connection_last_sync">동기화 성공 · %1$s</string>
+    <string name="connection_no_successful_sync">동기화 성공 기록 없음</string>
     <string name="backup_title">백업 및 복원</string>
     <string name="backup_summary">로컬 데이터·탭·그룹·설정</string>
     <string name="backup_scope">로컬 기록·탭·그룹·설정·지정 표지를 포함합니다. 인증·앱 잠금·폴더 권한·캐시·만화 원본은 제외합니다. 등록 PC가 있으면 먼저 동기화에 성공해야 합니다.</string>

@@ -769,8 +769,10 @@ private fun ConnectionSettingsScreen(
                     else -> MaterialTheme.colorScheme.error
                 })
                 Spacer(Modifier.height(16.dp))
-                Text(strings[R.string.connection_last_sync, if (state.lastDesktopSyncAt == 0L) "—" else
-                    java.text.DateFormat.getDateTimeInstance().format(java.util.Date(state.lastDesktopSyncAt))], style = MaterialTheme.typography.bodySmall)
+                val syncStatus = if (state.lastDesktopSyncAt == 0L) strings[R.string.connection_no_successful_sync]
+                    else strings[R.string.connection_last_sync,
+                        java.text.DateFormat.getDateTimeInstance().format(java.util.Date(state.lastDesktopSyncAt))]
+                Text(syncStatus, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(12.dp))
                 state.subscriptionSyncError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 state.librarySyncError?.let { Text(it, color = MaterialTheme.colorScheme.error) }

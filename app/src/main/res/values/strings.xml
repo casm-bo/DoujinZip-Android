@@ -588,7 +588,8 @@
     <string name="connection_choose_one">Choose one PC</string>
     <string name="connection_legacy_notice">Only one PC can be paired. Keep one connection; other credentials are removed, but their local data is retained. Sync unsent changes before proceeding.</string>
     <string name="connection_single_notice">One PC per Android device. This PC may connect to multiple Android devices.</string>
-    <string name="connection_last_sync">Last successful library sync: %1$s</string>
+    <string name="connection_last_sync">Sync successful · %1$s</string>
+    <string name="connection_no_successful_sync">No successful sync yet</string>
     <string name="backup_title">Backup and restore</string>
     <string name="backup_summary">Local data, tabs, groups and settings</string>
     <string name="backup_scope">Includes local records, tabs, groups, settings and custom covers. Excludes credentials, app lock, folder permissions, caches and original books. Paired PCs must sync successfully first.</string>

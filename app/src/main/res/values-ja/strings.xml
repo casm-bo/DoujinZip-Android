@@ -588,7 +588,8 @@
     <string name="connection_choose_one">使用するPCを1台選択</string>
     <string name="connection_legacy_notice">接続できるPCは1台です。選択した接続以外の認証情報を削除し、ローカルデータは保持します。未送信の変更は先に同期してください。</string>
     <string name="connection_single_notice">Android端末ごとにPCは1台です。PCは複数のAndroid端末と接続できます。</string>
-    <string name="connection_last_sync">ライブラリ最終同期成功: %1$s</string>
+    <string name="connection_last_sync">同期成功 · %1$s</string>
+    <string name="connection_no_successful_sync">同期成功の記録なし</string>
     <string name="backup_title">バックアップと復元</string>
     <string name="backup_summary">ローカルデータ・タブ・グループ・設定</string>
     <string name="backup_scope">ローカル履歴・タブ・グループ・設定・指定表紙を含みます。認証・アプリロック・フォルダー権限・キャッシュ・作品原本は除外します。登録PCがあれば先に同期が必要です。</string>

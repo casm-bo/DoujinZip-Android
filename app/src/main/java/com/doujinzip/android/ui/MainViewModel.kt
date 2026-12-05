@@ -36,6 +36,7 @@ import com.doujinzip.android.model.queriesWithPreferredLanguages
 import com.doujinzip.android.model.invalidateSearchResults
 import com.doujinzip.android.model.isSearchPageInRange
 import com.doujinzip.android.data.DownloadRequestStore
+import com.doujinzip.android.data.desktopLibrarySnapshotDigest
 import com.doujinzip.android.data.reconcileDesktopQueue
 import com.doujinzip.android.data.DownloadTarget
 import com.doujinzip.android.data.RequestStatus
@@ -719,7 +720,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     serverEdits.put(profile.id, "$id:$index", kind, org.json.JSONObject().put(arrayKey, org.json.JSONArray().apply { chunk.forEach { put(array.getJSONObject(it)) } }))
                 }
             }
-            try { replayServerEdits(profile) }
+            try {
+                val edits = replayServerEdits(profile)
+                if (edits.succeeded && edits.changed) recordDesktopSyncSuccess(profile)
+            }
             catch (error: Exception) {
                 if (error is CancellationException) throw error
                 uiState = uiState.copy(desktopLibraryReady = false, librarySyncError = error.message)
@@ -728,7 +732,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             requestImportantLibraryRefresh()
         } }
     }
-    private suspend fun replayServerEdits(profile: DesktopProfile) = serverEditMutex.withLock {
+    private data class ServerEditSyncResult(val succeeded: Boolean, val changed: Boolean)
+
+    private suspend fun replayServerEdits(profile: DesktopProfile): ServerEditSyncResult = serverEditMutex.withLock {
+        var succeeded = true
+        var changed = false
         for ((id, request) in withContext(Dispatchers.IO) { serverEdits.pending(profile.id) }) {
             val response = client.submitServerEdit(profile, request.getString("kind"), request.getJSONObject("body"))
             val results = response.optJSONArray("results")
@@ -744,8 +752,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val state = results?.optJSONObject(0)?.optJSONObject("state")
             if (state != null && statuses.firstOrNull() in setOf("applied", "duplicate")) withContext(Dispatchers.IO) { serverEdits.advanceProgress(id, request, state) }
             withContext(Dispatchers.IO) { serverEdits.remove(id, request) }
-            if (statuses.any { it == "conflict" || it == "not_found" }) uiState = uiState.copy(message = strings[R.string.ui_pc_edit_conflict], isError = true)
+            changed = changed || "applied" in statuses
+            if (statuses.any { it == "conflict" || it == "not_found" }) {
+                succeeded = false
+                uiState = uiState.copy(message = strings[R.string.ui_pc_edit_conflict], isError = true)
+            }
         }
+        ServerEditSyncResult(succeeded, changed)
     }
 
     private fun applyConfirmedSeriesResults(results: org.json.JSONArray) {
@@ -833,22 +846,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (profile.id == uiState.selectedProfileId) saveGalleryPresentation(value.copy(coverHash = hash))
         } }
     }
-    private suspend fun syncPresentations(profile: DesktopProfile) = presentationSyncMutex.withLock {
-        try {
-            withContext(Dispatchers.IO) {
+    private suspend fun syncPresentations(profile: DesktopProfile): Boolean = presentationSyncMutex.withLock {
+        val changed = try {
+            val updated = withContext(Dispatchers.IO) {
                 val store = presentationStore(profile.id)
                 val archived = store.archiveOfflineEdits() or libraryPreferenceStore.archiveOfflineEdits(profile.id)
                 if (archived) uiState = uiState.copy(message = strings[R.string.ui_legacy_edits_saved])
                 PresentationSync(client, store, presentationCovers).sync(profile)
             }
             if (uiState.selectedProfileId == profile.id) uiState = uiState.copy(presentationSyncError = null)
+            updated
         } catch (error: CancellationException) { throw error }
         catch (error: Exception) {
             if (uiState.selectedProfileId == profile.id) {
                 uiState = uiState.copy(presentationSyncError = error.message ?: strings[R.string.ui_connect_refresh_before_edit])
             }
+            false
         }
         if (uiState.selectedProfileId == profile.id) reloadPresentations()
+        changed
     }
     fun setPort(value: String) = update { copy(port = value.filter(Char::isDigit).take(5)) }
     fun setPairingCode(value: String) = update {
@@ -1993,11 +2009,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = libraryScanner.scan(scannedLocations)
             if (!current()) return@launch
             if (profile != null) {
-                runCatching { replayServerEdits(profile) }.onFailure {
+                val edits = runCatching { replayServerEdits(profile) }.onFailure {
                     if (it is CancellationException) throw it
                     uiState = uiState.copy(librarySyncError = it.message)
+                }.getOrNull()
+                syncSubscriptions(profile)
+                val presentationChanged = syncPresentations(profile)
+                if (edits?.succeeded == true && (edits.changed || presentationChanged) &&
+                    uiState.subscriptionSyncError == null && uiState.presentationSyncError == null) {
+                    recordDesktopSyncSuccess(profile)
                 }
-                syncSubscriptions(profile); syncPresentations(profile)
             }
             val cloudResult = profile?.let { runCatching { client.getLibraryBooks(it) } }
             if (!current()) return@launch
@@ -2007,6 +2028,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 cloudResult?.isSuccess == true -> cloudResult.getOrThrow()
                 else -> uiState.libraryBooks.filter(LibraryBook::isCloud)
             }
+            val cloudDigest = if (cloudResult?.isSuccess == true && result.errors.isEmpty()) {
+                withContext(Dispatchers.Default) { desktopLibrarySnapshotDigest(cloudBooks) }
+            } else null
             val identityReconciliation = withContext(Dispatchers.IO) {
                 libraryIdentityStore.reconcileWithDesktop(result.books, cloudBooks)
             }
@@ -2122,12 +2146,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     System.currentTimeMillis()
                 } else uiState.libraryLastSyncedAt,
             )
+            if (profile != null && cloudDigest != null) {
+                val previous = browserPreferenceStore.loadDesktopLibrarySnapshot(profile.id)
+                if (cloudDigest != previous) {
+                    browserPreferenceStore.saveDesktopLibrarySnapshot(profile.id, cloudDigest)
+                    if (previous != null || (uiState.lastDesktopSyncAt == 0L && cloudBooks.isNotEmpty())) {
+                        recordDesktopSyncSuccess(profile)
+                    }
+                }
+            }
             if (librarySnapshotComplete) reconcileLibrarySeriesPages(previousSeries)
             refreshedActiveBook
                 ?.takeUnless(LibraryBook::hasResolvedReaderPages)
                 ?.let(::prepareActiveLibraryBook)
             if (profile != null && (pendingSeriesSyncIds.isNotEmpty() || pendingBookStateIds.isNotEmpty())) {
-                flushPendingLibrarySync(profile, readerReadyBooks)
+                flushPendingLibrarySync(profile)
             }
             if (uiState.isLibrarySyncing) {
                 val remaining = pendingLibrarySyncCount()
@@ -3781,12 +3814,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun flushPendingLibrarySync(profileOverride: DesktopProfile? = null, booksOverride: List<LibraryBook>? = null) = librarySyncFlushMutex.withLock {
-        val profile = profileOverride ?: selectedProfile() ?: return@withLock
-        if (uiState.desktopConnectionState != DesktopConnectionState.CONNECTED) return@withLock
-        replayServerEdits(profile)
+    private suspend fun flushPendingLibrarySync(profile: DesktopProfile? = selectedProfile(), manual: Boolean = false): Boolean = librarySyncFlushMutex.withLock {
+        if (profile == null || uiState.desktopConnectionState != DesktopConnectionState.CONNECTED) return@withLock false
+        val edits = replayServerEdits(profile)
         syncSubscriptions(profile)
-        syncPresentations(profile)
+        val presentationChanged = syncPresentations(profile)
+        val succeeded = selectedProfile()?.id == profile.id && edits.succeeded &&
+            uiState.subscriptionSyncError == null && uiState.presentationSyncError == null
+        if (!manual && succeeded && (edits.changed || presentationChanged)) recordDesktopSyncSuccess(profile)
+        succeeded
+    }
+
+    private fun recordDesktopSyncSuccess(profile: DesktopProfile) {
+        if (uiState.selectedProfileId != profile.id) return
+        val now = System.currentTimeMillis()
+        browserPreferenceStore.saveLastDesktopSync(now)
+        uiState = uiState.copy(lastDesktopSyncAt = now)
     }
 
     private data class BookStateSyncAttempt(
@@ -3926,17 +3969,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun drainBookStateChanges(profile: DesktopProfile) =
         bookStateChangeMutex.withLock {
             var cursor = libraryPreferenceStore.loadBookStateSyncCursor(profile.id)
+            var changed = false
             do {
                 val page = runCatching { client.getBookStateChanges(profile, cursor) }
+                    .onFailure { if (it is CancellationException) throw it }
                     .getOrNull() ?: return@withLock
+                if (uiState.selectedProfileId != profile.id) return@withLock
                 val remoteStates = page.changes.asSequence()
                     .filterNot { it.deviceId == profile.deviceId }
                     .map { it.state }
                     .toList()
-                applySyncedBookStates(remoteStates, uiState.libraryBooks)
+                val books = uiState.libraryBooks
+                val statesBySyncId = remoteStates.associateBy { it.bookSyncId.lowercase() }
+                val accepted = applySyncedBookStates(remoteStates, books)
+                changed = changed || books.any { book ->
+                    val state = statesBySyncId[book.syncId?.lowercase()]
+                    book.id in accepted && state != null && state.version > book.syncStateVersion &&
+                        (state.currentPage != book.syncedProgress || state.isFavorite != book.syncedFavorite ||
+                            state.isRead != book.syncedRead || state.isHidden != book.syncedHidden ||
+                            state.customTitle != book.syncedCustomTitle || state.seriesFavorite != book.syncedSeriesFavorite)
+                }
                 cursor = page.cursor.coerceAtLeast(cursor)
                 libraryPreferenceStore.saveBookStateSyncCursor(profile.id, cursor)
             } while (page.hasMore)
+            if (changed) recordDesktopSyncSuccess(profile)
         }
 
     private fun applySyncedBookStates(
@@ -4131,9 +4187,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }) { strings[R.string.backup_pending] }
             syncedIds = withContext(Dispatchers.IO) { client.getLibraryBooks(profile).filter { it.syncStateVersion > 0 && it.hasSyncedSeriesState }.mapTo(mutableSetOf()) { it.id } }
-            val now = System.currentTimeMillis()
-            browserPreferenceStore.saveLastDesktopSync(now)
-            uiState = uiState.copy(lastDesktopSyncAt = now, desktopConnectionState = DesktopConnectionState.CONNECTED)
+            uiState = uiState.copy(desktopConnectionState = DesktopConnectionState.CONNECTED)
         }
         librarySyncDebounceJob?.cancel()
         return presentationSyncMutex.withLock {
@@ -4164,14 +4218,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             uiState = uiState.copy(isLibrarySyncing = true, librarySyncError = null)
             try {
                 val downloadErrors = sendPendingDownloadRequests(profile)
-                flushPendingLibrarySync(profile, uiState.libraryBooks)
+                val succeeded = flushPendingLibrarySync(profile, manual = true)
                 val errors = downloadErrors + listOfNotNull(uiState.subscriptionSyncError)
                 if (errors.isNotEmpty()) uiState = uiState.copy(librarySyncError = errors.joinToString("\n"),
                     message = strings[R.string.msg_some_items_could_not_sync_check_the_pending_list], isError = true)
-                if (errors.isEmpty() && uiState.librarySyncError == null && uiState.presentationSyncError == null && pendingLibrarySyncCount() == 0) {
-                    val now = System.currentTimeMillis()
-                    browserPreferenceStore.saveLastDesktopSync(now)
-                    uiState = uiState.copy(lastDesktopSyncAt = now)
+                if (succeeded && errors.isEmpty() && uiState.librarySyncError == null && pendingLibrarySyncCount() == 0) {
+                    recordDesktopSyncSuccess(profile)
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error

@@ -588,7 +588,8 @@
     <string name="connection_choose_one">选择一台电脑</string>
     <string name="connection_legacy_notice">只能配对一台电脑。保留选定连接，移除其他凭据，但保留本地数据。请先同步未发送的更改。</string>
     <string name="connection_single_notice">每台安卓设备连接一台电脑。电脑可连接多台安卓设备。</string>
-    <string name="connection_last_sync">上次资料库同步成功：%1$s</string>
+    <string name="connection_last_sync">同步成功 · %1$s</string>
+    <string name="connection_no_successful_sync">暂无同步成功记录</string>
     <string name="backup_title">备份与恢复</string>
     <string name="backup_summary">本地数据、标签页、分组和设置</string>
     <string name="backup_scope">包含本地记录、标签页、分组、设置和自定义封面。不包含凭据、应用锁、文件夹权限、缓存和漫画原文件。已配对电脑必须先成功同步。</string>
