@@ -790,7 +790,7 @@ private fun JSONArray?.metadataNames(): List<String> = buildList {
 
 private fun JSONArray.toDownloadQueueItems(): List<DownloadQueueItem> = buildList {
     repeat(length()) { index ->
-        optJSONObject(index)?.let { add(it.toDownloadQueueItem()) }
+        add(getJSONObject(index).toDownloadQueueItem())
     }
 }
 

@@ -36,7 +36,7 @@ import com.doujinzip.android.model.queriesWithPreferredLanguages
 import com.doujinzip.android.model.invalidateSearchResults
 import com.doujinzip.android.model.isSearchPageInRange
 import com.doujinzip.android.data.DownloadRequestStore
-import com.doujinzip.android.data.confirmDesktopCompletions
+import com.doujinzip.android.data.reconcileDesktopQueue
 import com.doujinzip.android.data.DownloadTarget
 import com.doujinzip.android.data.RequestStatus
 import com.doujinzip.android.data.addDownloadRequest
@@ -3029,8 +3029,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             try {
-                val downloads = sortDownloadQueueNewest(client.getDownloads(profile))
-                withContext(Dispatchers.IO) { requestStore.update { it.confirmDesktopCompletions(profile.id, downloads) } }
+                val downloads = loadDesktopDownloadQueue(profile)
                 val completedIds = downloads.asSequence()
                     .filter { it.status == DownloadStatus.COMPLETED }
                     .mapTo(hashSetOf(), DownloadQueueItem::id)
@@ -3058,6 +3057,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (!silent) uiState = uiState.copy(isDownloadQueueLoading = false)
             }
         }
+    }
+
+    private suspend fun loadDesktopDownloadQueue(profile: DesktopProfile): List<DownloadQueueItem> {
+        // A response can omit requests that finish sending while the fetch is in flight.
+        val requestsBeforeFetch = requestStore.requests.value.toHashSet()
+        val downloads = sortDownloadQueueNewest(client.getDownloads(profile))
+        withContext(Dispatchers.IO) {
+            requestStore.update { it.reconcileDesktopQueue(profile.id, downloads, requestsBeforeFetch) }
+        }
+        return downloads
     }
 
     fun pauseDownload(queueId: Long) = runDownloadAction(queueId) { profile ->
@@ -3108,8 +3117,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             try {
                 action(profile)
+                val downloads = loadDesktopDownloadQueue(profile)
                 uiState = uiState.copy(
-                    downloadQueue = sortDownloadQueueNewest(client.getDownloads(profile)),
+                    downloadQueue = downloads,
                     downloadQueueError = null,
                 )
             } catch (error: Exception) {
@@ -4048,8 +4058,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         uiState = uiState.copy(isDownloadSyncing = true, downloadQueueError = null)
         val errors = mutableListOf<String>()
         try {
-            val downloads = sortDownloadQueueNewest(client.getDownloads(profile))
-            withContext(Dispatchers.IO) { requestStore.update { it.confirmDesktopCompletions(profile.id, downloads) } }
+            val downloads = loadDesktopDownloadQueue(profile)
             if (selectedProfile()?.id == profile.id) uiState = uiState.copy(downloadQueue = downloads)
             if (pending.isEmpty()) return@withLock emptyList()
             val status = client.getStatus(profile.baseUrl)

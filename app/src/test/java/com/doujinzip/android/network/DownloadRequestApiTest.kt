@@ -9,6 +9,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DownloadRequestApiTest {
+    @Test fun `malformed PC queue cannot be mistaken for an empty queue`() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/downloads") { exchange ->
+            val response = """{"success":true,"data":[null]}""".toByteArray()
+            exchange.sendResponseHeaders(200, response.size.toLong())
+            exchange.responseBody.use { it.write(response) }
+        }
+        server.start()
+        try {
+            val profile = DesktopProfile("pc", "PC", "http://127.0.0.1:${server.address.port}", "token")
+            assertThrows(org.json.JSONException::class.java) {
+                runBlocking { CompanionClient().getDownloads(profile) }
+            }
+        } finally {
+            server.stop(0)
+        }
+    }
+
     @Test fun `unreachable PC is distinct from an ambiguous response timeout`() {
         assertTrue(downloadDefinitelyNotSubmitted(java.net.ConnectException("refused")))
         assertTrue(downloadDefinitelyNotSubmitted(java.net.UnknownHostException("offline")))

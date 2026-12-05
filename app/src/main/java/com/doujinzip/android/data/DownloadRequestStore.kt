@@ -2,6 +2,8 @@ package com.doujinzip.android.data
 
 import android.content.Context
 import android.util.AtomicFile
+import com.doujinzip.android.model.DownloadQueueItem
+import com.doujinzip.android.model.DownloadStatus
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,9 +127,25 @@ internal fun List<DownloadRequest>.withoutDeletedBooks(books: List<com.doujinzip
             (!book.isCloud || request.profileId == profileId)
     } }
 
-internal fun List<DownloadRequest>.confirmDesktopCompletions(profileId: String, queue: List<com.doujinzip.android.model.DownloadQueueItem>): List<DownloadRequest> = map { request ->
-    val completed = queue.any { item -> item.status == com.doujinzip.android.model.DownloadStatus.COMPLETED &&
-        if (request.desktopQueueId != null) item.id == request.desktopQueueId else item.galleryId == request.galleryId }
-    if (request.target == DownloadTarget.DESKTOP && request.profileId == profileId && (request.status == RequestStatus.SENT || (request.status == RequestStatus.WAITING && request.desktopAttempted)) && completed)
-        request.copy(status = RequestStatus.COMPLETED, error = null) else request
+internal fun List<DownloadRequest>.reconcileDesktopQueue(
+    profileId: String,
+    queue: List<DownloadQueueItem>,
+    requestsBeforeFetch: Set<DownloadRequest>,
+): List<DownloadRequest> {
+    val queueById = queue.associateBy { it.id }
+    val completedGalleryIds = queue.filter { it.status == DownloadStatus.COMPLETED }.mapTo(hashSetOf()) { it.galleryId }
+    return mapNotNull { request ->
+        if (request.target != DownloadTarget.DESKTOP || request.profileId != profileId) return@mapNotNull request
+        val queueId = request.desktopQueueId
+        val completed = if (queueId == null) request.galleryId in completedGalleryIds
+            else queueById[queueId]?.status == DownloadStatus.COMPLETED
+        when {
+            request.status == RequestStatus.SENT && queueId != null &&
+                queueId !in queueById && request in requestsBeforeFetch -> null
+            completed && (request.status == RequestStatus.SENT ||
+                request.status == RequestStatus.WAITING && request.desktopAttempted) ->
+                request.copy(status = RequestStatus.COMPLETED, error = null)
+            else -> request
+        }
+    }
 }
