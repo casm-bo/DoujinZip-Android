@@ -161,17 +161,18 @@ internal sealed interface LibraryMainEntry {
 
 internal fun libraryMainEntries(
     books: List<LibraryBook>, assignments: Map<String, CustomSeriesAssignment>, sort: LibrarySort, groupSeries: Boolean = true,
+    randomSeed: Long = 0L,
 ): List<LibraryMainEntry> {
-    if (!groupSeries) return sortLibraryMainEntries(books.map { LibraryMainEntry.Book(it) }, sort)
+    if (!groupSeries) return sortLibraryMainEntries(books.map { LibraryMainEntry.Book(it) }, sort, randomSeed)
     val grouped = books.filter { it.id in assignments }.groupBy { assignments.getValue(it.id).name }
     val entries = books.filter { it.id !in assignments }.map { LibraryMainEntry.Book(it) } +
         grouped.map { (name, members) -> LibraryMainEntry.Series(name, members.sortedWith(
             compareBy<LibraryBook> { assignments.getValue(it.id).order }.thenBy { it.id },
         )) }
-    return sortLibraryMainEntries(entries, sort)
+    return sortLibraryMainEntries(entries, sort, randomSeed)
 }
 
-internal fun sortLibraryMainEntries(entries: List<LibraryMainEntry>, sort: LibrarySort): List<LibraryMainEntry> =
+internal fun sortLibraryMainEntries(entries: List<LibraryMainEntry>, sort: LibrarySort, randomSeed: Long = 0L): List<LibraryMainEntry> =
     when (sort) {
         LibrarySort.TITLE_ASC -> entries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         LibrarySort.TITLE_DESC -> entries.sortedWith(compareByDescending<LibraryMainEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.title })
@@ -184,7 +185,7 @@ internal fun sortLibraryMainEntries(entries: List<LibraryMainEntry>, sort: Libra
                 is LibraryMainEntry.Book -> "book:${it.book.id}"
                 is LibraryMainEntry.Series -> "series:${it.name}"
             }
-            randomLibraryOrder(key)
+            randomLibraryOrder(key, randomSeed)
         }
     }
 
@@ -332,6 +333,7 @@ fun LibraryScreen(
         state.libraryVisibilityFilter,
         state.libraryHiddenIds,
         state.librarySort,
+        state.libraryRandomSeed,
         state.selectedLibraryLocationUris,
         state.libraryFavoriteIds,
         state.libraryFavoriteSeriesNames,
@@ -347,8 +349,8 @@ fun LibraryScreen(
     val shownBooks = remember(books, visibilityBooks, selectedSeries, state.customSeriesByBookId) {
         (if (selectedSeries == null) books else visibilityBooks).filterBySeries(selectedSeries, state.customSeriesByBookId)
     }
-    val mainEntries = remember(books, state.customSeriesByBookId, state.librarySort, groupSeries) {
-        libraryMainEntries(books, state.customSeriesByBookId, state.librarySort, groupSeries)
+    val mainEntries = remember(books, state.customSeriesByBookId, state.librarySort, groupSeries, state.libraryRandomSeed) {
+        libraryMainEntries(books, state.customSeriesByBookId, state.librarySort, groupSeries, state.libraryRandomSeed)
     }
     val shownEntries = remember(shownBooks) { shownBooks.map { LibraryMainEntry.Book(it) } }
     val pullToRefreshState = rememberPullToRefreshState()
@@ -708,6 +710,7 @@ fun LibraryScreen(
                     viewMode = viewMode,
                     columns = gridColumns,
                     sort = state.librarySort,
+                    randomSeed = state.libraryRandomSeed,
                     gridState = seriesOverviewGridState,
                     listState = seriesOverviewListState,
                     selectionMode = seriesSelectionMode,
@@ -1456,6 +1459,7 @@ private fun LibrarySeriesOverview(
     viewMode: LibraryViewMode,
     columns: Int,
     sort: LibrarySort,
+    randomSeed: Long,
     gridState: LazyGridState,
     listState: LazyListState,
     selectionMode: Boolean,
@@ -1467,7 +1471,7 @@ private fun LibrarySeriesOverview(
     presentations: Map<String, com.doujinzip.android.data.PresentationRecord>,
 ) {
     val strings = androidx.compose.ui.platform.LocalResources.current
-    val groups = remember(books, allBooks, customSeries, sort) {
+    val groups = remember(books, allBooks, customSeries, sort, randomSeed) {
         val grouped = seriesNames(books, customSeries).map { seriesName ->
             seriesName to allBooks.filter { customSeries[it.id]?.name == seriesName }
                 .sortedWith(
@@ -1488,7 +1492,7 @@ private fun LibrarySeriesOverview(
             LibrarySort.OLDEST -> grouped.sortedBy { (_, seriesBooks) ->
                 seriesBooks.maxOfOrNull(LibraryBook::modifiedAt) ?: 0L
             }
-            LibrarySort.RANDOM -> grouped.sortedBy { randomLibraryOrder("series:${it.first}") }
+            LibrarySort.RANDOM -> grouped.sortedBy { randomLibraryOrder("series:${it.first}", randomSeed) }
         }
     }
     if (groups.isEmpty()) {
@@ -1893,10 +1897,10 @@ internal fun visibleLibraryBooks(state: MainUiState): List<LibraryBook> {
             }
         }
         .toList()
-    return sortLibraryBooks(filtered, state.librarySort)
+    return sortLibraryBooks(filtered, state.librarySort, state.libraryRandomSeed)
 }
 
-internal fun sortLibraryBooks(books: List<LibraryBook>, sort: LibrarySort): List<LibraryBook> =
+internal fun sortLibraryBooks(books: List<LibraryBook>, sort: LibrarySort, randomSeed: Long = 0L): List<LibraryBook> =
     when (sort) {
         LibrarySort.TITLE_ASC -> books.sortedBy { it.title.lowercase() }
         LibrarySort.TITLE_DESC -> books.sortedByDescending { it.title.lowercase() }
@@ -1904,11 +1908,12 @@ internal fun sortLibraryBooks(books: List<LibraryBook>, sort: LibrarySort): List
         LibrarySort.ARTIST_DESC -> books.sortedWith(libraryBookArtistComparator(descending = true))
         LibrarySort.NEWEST -> books.sortedByDescending(LibraryBook::modifiedAt)
         LibrarySort.OLDEST -> books.sortedBy(LibraryBook::modifiedAt)
-        LibrarySort.RANDOM -> books.sortedBy { randomLibraryOrder("book:${it.id}") }
+        LibrarySort.RANDOM -> books.sortedBy { randomLibraryOrder("book:${it.id}", randomSeed) }
     }
 
-// Stable for the same items so refreshes and filters preserve the relative order.
-private fun randomLibraryOrder(key: String): Long = kotlin.random.Random(key.hashCode()).nextLong()
+// Filtering preserves the relative order for the current seed.
+private fun randomLibraryOrder(key: String, seed: Long): Long =
+    kotlin.random.Random(seed xor key.hashCode().toLong()).nextLong()
 
 internal fun libraryFilterSignature(state: MainUiState): String = buildString {
     append(state.libraryQuery.length).append(':').append(state.libraryQuery)

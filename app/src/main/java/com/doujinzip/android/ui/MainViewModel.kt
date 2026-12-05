@@ -222,6 +222,7 @@ data class MainUiState(
     val libraryReadFilter: LibraryReadFilter = LibraryReadFilter.ALL,
     val libraryVisibilityFilter: LibraryVisibilityFilter = LibraryVisibilityFilter.VISIBLE,
     val librarySort: LibrarySort = LibrarySort.NEWEST,
+    val libraryRandomSeed: Long = 0L,
     val selectedLibraryLocationUris: Set<String>? = null,
     val librarySeriesMode: Boolean = false,
     val libraryExcludeSeries: Boolean = false,
@@ -1988,7 +1989,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshLibrarySilently()
     }
 
-    fun refreshLibrary() = refreshLibrary(showPullFeedback = true)
+    fun refreshLibrary() {
+        if (uiState.librarySort == LibrarySort.RANDOM) {
+            uiState = uiState.copy(libraryRandomSeed = kotlin.random.Random.nextLong())
+        }
+        refreshLibrary(showPullFeedback = true)
+    }
 
     private fun refreshLibrarySilently() = refreshLibrary(showPullFeedback = false)
 

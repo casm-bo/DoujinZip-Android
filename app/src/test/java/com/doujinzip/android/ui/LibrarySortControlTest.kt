@@ -3,6 +3,7 @@ package com.doujinzip.android.ui
 import com.doujinzip.android.model.LibrarySort
 import com.doujinzip.android.model.LibraryBook
 import com.doujinzip.android.model.LibraryMetadata
+import com.doujinzip.android.model.CustomSeriesAssignment
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -40,5 +41,21 @@ class LibrarySortControlTest {
         assertNotEquals(books, ordered)
         assertEquals(ordered, sortLibraryBooks(books.reversed(), LibrarySort.RANDOM))
         assertEquals(ordered.filter { it.id != "2" }, sortLibraryBooks(books.filter { it.id != "2" }, LibrarySort.RANDOM))
+    }
+
+    @Test fun `changing the random seed reshuffles books and grouped entries`() {
+        val books = (1..20).map { id -> LibraryBook("$id", "Fixture $id",
+            locationUri = "", locationName = "", folderUri = "", pages = emptyList(), modifiedAt = 0) }
+        val assignments = mapOf("1" to CustomSeriesAssignment("Fixture series", 1),
+            "2" to CustomSeriesAssignment("Fixture series", 0))
+        val state = MainUiState(libraryBooks = books, librarySort = LibrarySort.RANDOM)
+        val refreshed = state.copy(libraryRandomSeed = 123L)
+        assertNotEquals(visibleLibraryBooks(state), visibleLibraryBooks(refreshed))
+
+        val before = libraryMainEntries(books, assignments, LibrarySort.RANDOM, randomSeed = state.libraryRandomSeed)
+        val after = libraryMainEntries(books, assignments, LibrarySort.RANDOM, randomSeed = refreshed.libraryRandomSeed)
+        assertEquals(before.toSet(), after.toSet())
+        assertNotEquals(before, after)
+        assertEquals(listOf("2", "1"), after.filterIsInstance<LibraryMainEntry.Series>().single().books.map { it.id })
     }
 }
