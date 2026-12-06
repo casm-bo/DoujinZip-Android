@@ -2596,40 +2596,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
         viewModelScope.launch {
             try {
-                val groups = withContext(Dispatchers.Default) {
-                    val parents = IntArray(candidates.size) { it }
-                    fun root(index: Int): Int {
-                        var value = index
-                        while (parents[value] != value) {
-                            parents[value] = parents[parents[value]]
-                            value = parents[value]
-                        }
-                        return value
-                    }
-                    fun join(left: Int, right: Int) {
-                        val leftRoot = root(left)
-                        val rightRoot = root(right)
-                        if (leftRoot != rightRoot) parents[rightRoot] = leftRoot
-                    }
-                    candidates.indices.forEach { left ->
-                        val leftArtists = candidates[left].metadata.artists
-                            .mapTo(linkedSetOf(), ::normalizeSeriesText)
-                        if (leftArtists.isEmpty()) return@forEach
-                        for (right in left + 1 until candidates.size) {
-                            val rightArtists = candidates[right].metadata.artists
-                                .mapTo(linkedSetOf(), ::normalizeSeriesText)
-                            if (leftArtists.intersect(rightArtists).isEmpty()) continue
-                            val leftStem = normalizeSeriesText(seriesComparisonStem(candidates[left].title))
-                            val rightStem = normalizeSeriesText(seriesComparisonStem(candidates[right].title))
-                            if (leftStem.length >= 2 && rightStem.length >= 2 &&
-                                (leftStem == rightStem || diceSimilarity(leftStem, rightStem) >= 0.82f)
-                            ) join(left, right)
-                        }
-                    }
-                    candidates.indices.groupBy(::root).values
-                        .map { indices -> indices.map(candidates::get) }
-                        .filter { it.size >= 2 }
-                }
+                val groups = withContext(Dispatchers.Default) { com.doujinzip.android.model.findAutomaticSeries(candidates) }
                 if (groups.isEmpty()) {
                     uiState = uiState.copy(
                         message = strings[R.string.msg_no_galleries_with_the_same_artist_and_similar_titles],
@@ -2641,16 +2608,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val modifiedAt = System.currentTimeMillis()
                 val usedNames = assignments.values.mapTo(linkedSetOf(), CustomSeriesAssignment::name)
                 groups.forEach { group ->
-                    val baseName = seriesDisplayStem(group.first().title).ifBlank { group.first().title }
+                    if (group.books.any { it.id in assignments || it.id in uiState.libraryHiddenIds }) return@forEach
+                    val baseName = group.name
                     var name = baseName
                     var suffix = 2
                     while (name in usedNames) name = "$baseName ($suffix)".also { suffix++ }
                     usedNames += name
-                    group.sortedWith(compareBy<LibraryBook> { trailingSeriesNumber(it.title) ?: Int.MAX_VALUE }
-                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-                        .forEachIndexed { order, book ->
-                            assignments[book.id] = CustomSeriesAssignment(name, order, modifiedAt)
-                        }
+                    group.books.forEachIndexed { order, book ->
+                        assignments[book.id] = CustomSeriesAssignment(name, order, modifiedAt)
+                    }
                 }
                 val indexed = reindexSeriesAssignments(assignments)
                 persistCustomSeries(indexed)
@@ -4758,41 +4724,3 @@ private fun operationErrorMessage(error: Exception, strings: android.content.res
 
 internal fun reachedLastPage(page: Int, pageCount: Int): Boolean =
     pageCount > 0 && page >= pageCount - 1
-
-private fun seriesDisplayStem(title: String): String = title
-    .replace(Regex("^\\s*\\[[^]]+]\\s*"), "")
-    .replace(
-        Regex(
-            "(?i)\\s*(?:[-_ ]*(?:vol(?:ume)?|ch(?:apter)?|episode|ep|part|권|화|장)\\.?\\s*)?#?" +
-                "[0-9０-９]+(?:\\.[0-9]+)?\\s*$",
-        ),
-        "",
-    )
-    .trim(' ', '-', '_', '.', ':')
-
-private fun seriesComparisonStem(title: String): String = seriesDisplayStem(title)
-    .replace(Regex("(?i)\\b(?:vol(?:ume)?|ch(?:apter)?|episode|ep|part)\\.?\\b"), " ")
-    .replace(Regex("(?:전|중|후|상|하)편|완결|특별편|외전"), " ")
-    .replace(Regex("[0-9０-９]+"), " ")
-    .trim()
-
-private fun normalizeSeriesText(value: String): String = value.lowercase()
-    .replace(Regex("[^\\p{L}\\p{N}]+"), "")
-
-private fun trailingSeriesNumber(value: String): Int? = Regex("([0-9]+)\\D*$")
-    .find(value)?.groupValues?.getOrNull(1)?.toIntOrNull()
-
-private fun diceSimilarity(left: String, right: String): Float {
-    if (left == right) return 1f
-    if (left.length < 2 || right.length < 2) return 0f
-    val leftPairs = left.windowed(2).groupingBy { it }.eachCount().toMutableMap()
-    var overlap = 0
-    right.windowed(2).forEach { pair ->
-        val count = leftPairs[pair] ?: 0
-        if (count > 0) {
-            overlap++
-            leftPairs[pair] = count - 1
-        }
-    }
-    return (2f * overlap) / (left.length - 1 + right.length - 1)
-}
