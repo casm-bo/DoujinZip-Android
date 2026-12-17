@@ -18,6 +18,7 @@ internal enum class ActionSymbol {
     FILTER, SORT, GRID, LIST, FOLDER, SERIES, SELECT, REFRESH, SYNC, STAR, HEART,
     PAGE, CLEAR, DELETE, LANGUAGE, EDIT, READ, MERGE, SAVE, HIDE, PLAY, PAUSE,
     SEARCH, DEVICE, PC, BACK, SETTINGS, ADD, BELL, LOCK, APPEARANCE, INFO, BOOK, NEWSPAPER, PHOTO,
+    MORE, EDIT_METADATA, EDIT_SERIES_OPTIONS,
 }
 
 /** Small vector icons share the surrounding button's color and accessible label. */
@@ -39,6 +40,24 @@ internal fun ActionIcon(symbol: ActionSymbol, modifier: Modifier = Modifier) {
                 }
                 if (fill) drawPath(path, color) else drawPath(path, color, style = outline)
             }
+            fun sortLines() {
+                line(3f, 6f, 15f, 6f)
+                line(3f, 12f, 12f, 12f)
+                line(3f, 18f, 9f, 18f)
+            }
+            fun editBadge() {
+                drawPath(Path().apply {
+                    moveTo(13f, 21.6f)
+                    lineTo(14f, 18.1f)
+                    lineTo(19.8f, 12.3f)
+                    quadraticTo(20.45f, 11.65f, 21.1f, 12.3f)
+                    lineTo(22.5f, 13.7f)
+                    quadraticTo(23.15f, 14.35f, 22.5f, 15f)
+                    lineTo(16.7f, 20.8f)
+                    close()
+                }, color, style = outline)
+                line(18.4f, 13.7f, 21.1f, 16.4f)
+            }
             when (symbol) {
                 ActionSymbol.BOOK -> { path(12f to 5f, 8f to 3f, 2f to 3f, 2f to 19f, 8f to 19f, 12f to 21f, 16f to 19f, 22f to 19f, 22f to 3f, 16f to 3f, close = true); line(12f, 5f, 12f, 21f) }
 
@@ -48,7 +67,34 @@ internal fun ActionIcon(symbol: ActionSymbol, modifier: Modifier = Modifier) {
 
                 ActionSymbol.BELL -> { drawPath(Path().apply { moveTo(4f,18f); lineTo(6f,15f); lineTo(6f,10f); cubicTo(6f,2f,18f,2f,18f,10f); lineTo(18f,15f); lineTo(20f,18f); close() },color,style=outline); drawArc(color,0f,180f,false,Offset(10f,19f),Size(4f,3f),style=outline) }
                 ActionSymbol.FILTER -> path(3f to 4f, 21f to 4f, 14f to 12f, 14f to 21f, 10f to 18f, 10f to 12f, close = true, fill = true)
-                ActionSymbol.SORT -> { line(3f, 6f, 15f, 6f); line(3f, 12f, 12f, 12f); line(3f, 18f, 9f, 18f) }
+                ActionSymbol.SORT -> sortLines()
+                ActionSymbol.EDIT_SERIES_OPTIONS -> {
+                    sortLines()
+                    editBadge()
+                }
+                ActionSymbol.MORE -> repeat(3) { dot ->
+                    drawCircle(color, 1.65f, Offset(5.5f + dot * 6.5f, 12f))
+                }
+                ActionSymbol.EDIT_METADATA -> {
+                    drawPath(Path().apply {
+                        moveTo(10.2f, 21.6f)
+                        lineTo(5.5f, 21.6f)
+                        quadraticTo(4f, 21.6f, 4f, 20.1f)
+                        lineTo(4f, 3.9f)
+                        quadraticTo(4f, 2.4f, 5.5f, 2.4f)
+                        lineTo(12.6f, 2.4f)
+                        lineTo(17f, 6.8f)
+                        lineTo(17f, 11.3f)
+                        moveTo(12.6f, 2.4f)
+                        lineTo(12.6f, 5.4f)
+                        quadraticTo(12.6f, 6.8f, 14f, 6.8f)
+                        lineTo(17f, 6.8f)
+                    }, color, style = outline)
+                    line(7.2f, 9.5f, 10.6f, 9.5f)
+                    line(7.2f, 13.1f, 12.4f, 13.1f)
+                    line(7.2f, 16.7f, 10.7f, 16.7f)
+                    editBadge()
+                }
                 ActionSymbol.GRID -> { box(3f, 3f, 7f, 7f); box(14f, 3f, 7f, 7f); box(3f, 14f, 7f, 7f); box(14f, 14f, 7f, 7f) }
                 ActionSymbol.LIST -> repeat(3) { row -> val y = 5f + row * 7f; box(3f, y - 1f, 2f, 2f); line(9f, y, 21f, y) }
                 ActionSymbol.NEWSPAPER -> { box(3f, 3f, 16f, 18f); path(19f to 7f, 22f to 7f, 22f to 21f, 19f to 21f); box(6f, 6f, 5f, 5f); line(14f, 6f, 16f, 6f); line(14f, 10f, 16f, 10f); line(6f, 15f, 16f, 15f); line(6f, 18f, 16f, 18f) }

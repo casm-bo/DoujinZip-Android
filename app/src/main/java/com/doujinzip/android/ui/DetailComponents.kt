@@ -82,7 +82,8 @@ internal data class DetailMenuAction(val label: String, val symbol: ActionSymbol
 internal fun PresentationActions(value: GalleryPresentation, record: PresentationRecord?, sources: List<ReaderImageSource>,
     busy: Boolean, syncError: String?, onSave: (GalleryPresentation, Boolean) -> Unit, onCover: (GalleryPresentation, ReaderImageSource) -> Unit,
     onAcceptRemote: () -> Unit, actions: List<DetailMenuAction>, editable: Boolean = true,
-    coverFromWorks: Boolean = false, sourceLabels: List<String> = emptyList(), metadataSeed: LibraryMetadata? = null, onResetCover: (() -> Unit)? = null) {
+    coverFromWorks: Boolean = false, sourceLabels: List<String> = emptyList(), metadataSeed: LibraryMetadata? = null,
+    onResetCover: (() -> Unit)? = null, deleteAction: DetailMenuAction? = null) {
     val strings = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -108,25 +109,30 @@ internal fun PresentationActions(value: GalleryPresentation, record: Presentatio
             }
         }
         Box {
-        IconButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.semantics { contentDescription = strings[R.string.ui_detail_options] }) { ActionIcon(ActionSymbol.SETTINGS) }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            if (editable) {
-                DropdownMenuItem(text = { Text(strings[R.string.ui_edit_metadata]) }, leadingIcon = { ActionIcon(ActionSymbol.EDIT) },
-                    onClick = { menu = false; editor = true })
-                if (actions.isNotEmpty()) HorizontalDivider()
-            }
-            actions.forEach { action -> DropdownMenuItem(text = { Text(action.label) }, leadingIcon = { ActionIcon(action.symbol) }, onClick = { menu = false; action.onClick() }) }
-            if (editable && record?.conflict != null) {
-                HorizontalDivider()
-                DropdownMenuItem(text = { Text(strings[R.string.ui_metadata_conflict]) }, enabled = false, onClick = {})
-                DropdownMenuItem(text = { Text(strings[R.string.ui_keep_phone_edit]) }, onClick = { menu = false; editor = true })
-                DropdownMenuItem(text = { Text(strings[R.string.ui_use_pc_edit]) }, onClick = { menu = false; onAcceptRemote() })
-            } else if (editable && record?.dirty == true) {
-                HorizontalDivider()
-                DropdownMenuItem(text = { Text(syncError ?: strings[R.string.ui_metadata_pending]) }, enabled = false, onClick = {})
+            IconButton(onClick = { menu = true }, enabled = !busy,
+                modifier = Modifier.semantics { contentDescription = strings[R.string.ui_detail_options] }) { ActionIcon(ActionSymbol.MORE) }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                actions.forEach { action ->
+                    DropdownMenuItem(text = { Text(action.label) }, leadingIcon = { ActionIcon(action.symbol) },
+                        onClick = { menu = false; action.onClick() })
+                }
+                if (editable) {
+                    DropdownMenuItem(text = { Text(strings[R.string.ui_edit_metadata]) }, leadingIcon = { ActionIcon(ActionSymbol.EDIT_METADATA) },
+                        onClick = { menu = false; editor = true })
+                    if (record?.conflict != null) {
+                        DropdownMenuItem(text = { Text(strings[R.string.ui_metadata_conflict]) }, enabled = false, onClick = {})
+                        DropdownMenuItem(text = { Text(strings[R.string.ui_keep_phone_edit]) }, onClick = { menu = false; editor = true })
+                        DropdownMenuItem(text = { Text(strings[R.string.ui_use_pc_edit]) }, onClick = { menu = false; onAcceptRemote() })
+                    } else if (record?.dirty == true) {
+                        DropdownMenuItem(text = { Text(syncError ?: strings[R.string.ui_metadata_pending]) }, enabled = false, onClick = {})
+                    }
+                }
+                if (deleteAction != null) {
+                    DropdownMenuItem(text = { Text(deleteAction.label) }, leadingIcon = { ActionIcon(deleteAction.symbol) },
+                        onClick = { menu = false; deleteAction.onClick() })
+                }
             }
         }
-    }
     }
     if (editor) MetadataEditor(latestValue, conflict = record?.conflict, initialMetadata = metadataSeed, onDismiss = { editor = false }, onSave = {
         onSave(it, record?.conflict != null); editor = false
@@ -208,10 +214,13 @@ internal fun WorkPresentationActions(viewModel: MainViewModel, value: GalleryPre
             if (bookIds.isEmpty()) value.metadata.hitomiId?.toLongOrNull()?.let { viewModel.markOnlineRead(it, !read) }
         })
         add(DetailMenuAction(strings[if (hidden) R.string.ui_unhide else R.string.ui_hide], ActionSymbol.HIDE) { viewModel.setLibraryBooksHidden(statusIds, !hidden) })
-        if (bookIds.isNotEmpty()) add(DetailMenuAction(strings[R.string.ui_delete_gallery], ActionSymbol.DELETE) { confirmDelete = true })
     }
+    val deleteAction = if (bookIds.isNotEmpty()) {
+        DetailMenuAction(strings[R.string.ui_delete_gallery], ActionSymbol.DELETE) { confirmDelete = true }
+    } else null
     PresentationActions(value, state.presentations[value.key], sources, state.isBusy, state.presentationSyncError,
-        viewModel::saveGalleryPresentation, viewModel::changePresentationCover, { viewModel.acceptRemotePresentation(value.key) }, actions, editable = bookIds.isNotEmpty() && state.desktopLibraryReady, onResetCover = { viewModel.resetPresentationCover(value) })
+        viewModel::saveGalleryPresentation, viewModel::changePresentationCover, { viewModel.acceptRemotePresentation(value.key) }, actions,
+        editable = bookIds.isNotEmpty() && state.desktopLibraryReady, onResetCover = { viewModel.resetPresentationCover(value) }, deleteAction = deleteAction)
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(strings[R.string.ui_delete_gallery]) },
         text = { Text(strings[R.string.ui_delete_selected_items_desktop_originals_move_to_trash_and_are, bookIds.size]) },
         confirmButton = { TextButton(onClick = { confirmDelete = false; viewModel.deleteLibraryBooks(bookIds) }) { Text(strings[R.string.ui_delete]) } },

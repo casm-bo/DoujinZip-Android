@@ -35,7 +35,7 @@ class DetailUiTest {
         var resets = 0
         compose.setContent { DoujinZipTheme { PresentationActions(GalleryPresentation("hitomi:42", "Fixture", LibraryMetadata()), null,
             emptyList(), false, null, { _, _ -> }, { _, _ -> }, {}, emptyList(), onResetCover = { resets++ }) } }
-        compose.onNodeWithContentDescription(strings.getString(R.string.ui_detail_options)).performClick()
+        compose.onNodeWithContentDescription(strings.getString(R.string.ui_edit_cover)).performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_reset_cover)).performClick()
         assertEquals(1, resets)
     }
@@ -69,7 +69,7 @@ class DetailUiTest {
             emptyList(), false, null, { _, _ -> }, { _, _ -> }, { accepted = true }, emptyList()) } }
         compose.onNodeWithContentDescription(strings.getString(R.string.ui_detail_options)).performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_metadata_conflict)).assertExists()
-        compose.onNodeWithText(strings.getString(R.string.ui_cover_from_page)).assertIsNotEnabled()
+        compose.onNodeWithText(strings.getString(R.string.ui_cover_from_page)).assertDoesNotExist()
         assertFalse(accepted)
         compose.onNodeWithText(strings.getString(R.string.ui_use_pc_edit)).performClick()
         assertTrue(accepted)

@@ -73,15 +73,19 @@ internal fun SeriesDetailContent(name: String, books: List<LibraryBook>, state: 
                     onSearchFacet = onSearchFacet, onSearchLanguage = onSearchLanguage, webtoon = sorted.any { it.webtoon == true }, options = {
                         PresentationActions(presentation, record, sources, state.isBusy, state.presentationSyncError,
                             onSavePresentation, { _, source -> onCover(coverValue, source) }, { onAcceptRemote(key) },
-                                (if (coverRecord?.conflict != null) listOf(
-                                    DetailMenuAction("${strings[R.string.ui_cover_from_work]} · ${strings[R.string.ui_keep_phone_edit]}", ActionSymbol.EDIT) { onSavePresentation(coverRecord.value, true) },
-                                    DetailMenuAction("${strings[R.string.ui_cover_from_work]} · ${strings[R.string.ui_use_pc_edit]}", ActionSymbol.PC) { onAcceptRemote(coverKey) }) else emptyList()) +
-                                listOf(DetailMenuAction(strings[R.string.ui_series_options_edit], ActionSymbol.SORT, onEdit),
-                                    DetailMenuAction(strings[if (favorite) R.string.ui_remove_favorite else R.string.ui_add_favorite], ActionSymbol.STAR, onFavorite),
-                                    DetailMenuAction(strings[if (read) R.string.ui_mark_unread else R.string.ui_mark_read], ActionSymbol.READ) { if (read) onUnread(ids) else onRead(ids) },
-                                    DetailMenuAction(strings[if (hidden) R.string.ui_unhide else R.string.ui_hide], ActionSymbol.HIDE) { onHidden(ids, !hidden) },
-                                    DetailMenuAction(strings[R.string.ui_delete_series], ActionSymbol.DELETE) { delete = true }),
-                            coverFromWorks = true, sourceLabels = coverBooks.map { it.title }, metadataSeed = if (metadataRecord == null) aggregate else null, editable = state.desktopLibraryReady, onResetCover = { onResetCover(coverValue) })
+                            actions = buildList {
+                                add(DetailMenuAction(strings[R.string.ui_series_options_edit], ActionSymbol.EDIT_SERIES_OPTIONS, onEdit))
+                                add(DetailMenuAction(strings[if (favorite) R.string.ui_remove_favorite else R.string.ui_add_favorite], ActionSymbol.STAR, onFavorite))
+                                add(DetailMenuAction(strings[if (read) R.string.ui_mark_unread else R.string.ui_mark_read], ActionSymbol.READ) { if (read) onUnread(ids) else onRead(ids) })
+                                add(DetailMenuAction(strings[if (hidden) R.string.ui_unhide else R.string.ui_hide], ActionSymbol.HIDE) { onHidden(ids, !hidden) })
+                                if (coverRecord?.conflict != null) {
+                                    add(DetailMenuAction("${strings[R.string.ui_cover_from_work]} · ${strings[R.string.ui_keep_phone_edit]}", ActionSymbol.EDIT) { onSavePresentation(coverRecord.value, true) })
+                                    add(DetailMenuAction("${strings[R.string.ui_cover_from_work]} · ${strings[R.string.ui_use_pc_edit]}", ActionSymbol.PC) { onAcceptRemote(coverKey) })
+                                }
+                            },
+                            coverFromWorks = true, sourceLabels = coverBooks.map { it.title }, metadataSeed = if (metadataRecord == null) aggregate else null,
+                            editable = state.desktopLibraryReady, onResetCover = { onResetCover(coverValue) },
+                            deleteAction = DetailMenuAction(strings[R.string.ui_delete_series], ActionSymbol.DELETE) { delete = true })
                     })
             }
             item {

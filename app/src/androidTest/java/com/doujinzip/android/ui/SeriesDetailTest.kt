@@ -54,6 +54,11 @@ class SeriesDetailTest {
         compose.runOnIdle { assertEquals("content://fixture/external-cover", selected!!.uri) }
         openMenu(R.string.ui_detail_options)
         compose.onNodeWithText(strings.getString(R.string.ui_cover_from_work)).assertDoesNotExist()
+        val menuRows = listOf(R.string.ui_series_options_edit, R.string.ui_add_favorite, R.string.ui_mark_read,
+            R.string.ui_hide, R.string.ui_edit_metadata, R.string.ui_delete_series).map { label ->
+            compose.onNodeWithText(strings.getString(label)).fetchSemanticsNode().positionInRoot.y
+        }
+        assertTrue(menuRows.zipWithNext().all { (above, below) -> above < below })
         compose.onNodeWithText(strings.getString(R.string.ui_edit_metadata)).performClick()
         compose.onNode(hasText("Fixture series") and hasAnyAncestor(isDialog())).performTextReplacement("Edited series")
         compose.onNode(hasText("Original artist") and hasAnyAncestor(isDialog())).performTextReplacement("Series artist")
