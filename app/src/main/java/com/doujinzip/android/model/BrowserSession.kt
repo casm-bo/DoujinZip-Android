@@ -254,10 +254,15 @@ fun BrowserWorkspace.pushPage(page: BrowserPage): BrowserWorkspace = updateActiv
 private fun List<BrowserPage>.withLibraryReader(page: BrowserPage.LibraryReader): List<BrowserPage> {
     val seriesOrigin = indexOfLast { it is BrowserPage.LibrarySeries }
         .takeIf { it > indexOfLast { entry -> entry is BrowserPage.LibraryHome } }
-    val origin = if (seriesOrigin != null) take(seriesOrigin + 1).mapIndexed { index, entry ->
-        if (index == seriesOrigin) (entry as BrowserPage.LibrarySeries).copy(episodeList = false) else entry
-    } else this
-    return (origin + page).boundedTabHistory()
+    if (seriesOrigin == null) return (this + page).boundedTabHistory()
+
+    val previousDetail = drop(seriesOrigin + 1).filterIsInstance<BrowserPage.LibraryBook>().lastOrNull()
+    val origin = take(seriesOrigin + 1)
+    // Direct opens return to their series screen. Opens from details retain an episode page.
+    if (previousDetail == null) return (origin + page).boundedTabHistory()
+    val detail = previousDetail.takeIf { it.bookId == page.bookId }
+        ?: BrowserPage.LibraryBook(page.bookId, page.title)
+    return (origin + detail + page).boundedTabHistory()
 }
 
 internal fun List<BrowserPage>.boundedTabHistory(): List<BrowserPage> =
@@ -296,6 +301,20 @@ internal fun BrowserWorkspace.reconcileSeriesPages(
 
 fun BrowserWorkspace.goBack(): BrowserWorkspace = updateActiveTab { tab ->
     if (tab.canGoBack) tab.copy(currentIndex = tab.currentIndex - 1) else tab
+}
+
+internal const val SERIES_EPISODE_COLUMNS = 3
+
+internal fun BrowserWorkspace.goBackInLibrary(orderedEpisodes: (String) -> List<String>): BrowserWorkspace {
+    val episode = activeTab.currentPage as? BrowserPage.LibraryBook
+    val back = goBack()
+    val series = back.activeTab.currentPage as? BrowserPage.LibrarySeries ?: return back
+    if (episode == null || series.episodeList) return back
+    val episodeIndex = orderedEpisodes(series.name).indexOf(episode.bookId)
+    if (episodeIndex < 0) return back
+    // The series details render the header and reading controls before the episode rows.
+    val position = ReaderPosition(2 + episodeIndex / SERIES_EPISODE_COLUMNS)
+    return back.updateLibrarySeries(series.key) { it.copy(previewPosition = position) }
 }
 
 fun BrowserWorkspace.updateActiveSearch(

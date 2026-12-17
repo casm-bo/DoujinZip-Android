@@ -62,7 +62,7 @@ class BrowserSessionTest {
         assertEquals(origin, continued.goBack().activeTab.currentPage)
     }
 
-    @Test fun nextEpisodeFromSeriesDropsIntermediateEpisodeDetails() {
+    @Test fun nextEpisodeFromSeriesReturnsToItsDetailAndScrollsSeriesToItsRow() {
         val home = BrowserPage.LibraryHome(query = "saved filter", scrollIndex = 4)
         val series = BrowserPage.LibrarySeries("Series", previewPosition = ReaderPosition(5, 20))
         val previous = BrowserWorkspace.initial(home)
@@ -71,19 +71,23 @@ class BrowserSessionTest {
             .pushPage(BrowserPage.LibraryReader("first", "Episode 1", 49))
         val next = BrowserPage.LibraryReader("second", "Episode 2", 0)
         val continued = previous.continueLibraryReader(next)
-        assertEquals(listOf(home, series, next), continued.activeTab.history)
-        assertEquals(series, continued.goBack().activeTab.currentPage)
+        val detail = continued.goBack().activeTab.currentPage as BrowserPage.LibraryBook
+        assertEquals("second", detail.bookId)
+        assertEquals(listOf(home, series, detail, next), continued.activeTab.history)
+        val returned = continued.goBack().goBackInLibrary { listOf("first", "extra-1", "extra-2", "second") }
+        assertEquals(series.copy(previewPosition = ReaderPosition(3)), returned.activeTab.currentPage)
     }
 
-    @Test fun readingFromEpisodeListReturnsToSeriesDetailAndKeepsPreviewPosition() {
+    @Test fun readingFromEpisodeListKeepsTheListAndItsScrollPosition() {
         val home = BrowserPage.LibraryHome(query = "tag:hi", scrollIndex = 8, scrollOffset = 13)
         val series = BrowserPage.LibrarySeries("Series", episodeList = true, previewPosition = ReaderPosition(7, 41), episodePosition = ReaderPosition(3, 25))
-        val workspace = BrowserWorkspace.initial(home).pushPage(series)
-            .pushPage(BrowserPage.LibraryBook("first", "First"))
-            .openLibraryReader(BrowserPage.LibraryReader("first", "First", 49))
-        assertEquals(listOf(home, series.copy(episodeList = false)), workspace.goBack().activeTab.history.take(2))
-        assertEquals(series.copy(episodeList = false), workspace.goBack().activeTab.currentPage)
-        assertEquals(home, workspace.goBack().goBack().activeTab.currentPage)
+        val reader = BrowserPage.LibraryReader("first", "First", 49)
+        val list = BrowserWorkspace.initial(home).pushPage(series)
+        assertEquals(series, list.openLibraryReader(reader).goBack().activeTab.currentPage)
+        val detail = BrowserPage.LibraryBook("first", "First", previewPosition = ReaderPosition(6, 3))
+        val opened = list.pushPage(detail).openLibraryReader(reader)
+        assertEquals(detail, opened.goBack().activeTab.currentPage)
+        assertEquals(series, opened.goBack().goBackInLibrary { listOf("first") }.activeTab.currentPage)
     }
 
     @Test fun aSeriesInAnotherTabOrBeforeHomeDoesNotStealTheReaderOrigin() {

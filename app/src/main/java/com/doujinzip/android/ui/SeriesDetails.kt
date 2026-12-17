@@ -98,13 +98,13 @@ internal fun SeriesDetailContent(name: String, books: List<LibraryBook>, state: 
                     OutlinedButton(onClick = onList, modifier = Modifier.weight(1f)) { ActionIcon(ActionSymbol.LIST); Text(strings[R.string.ui_list], Modifier.padding(start = 6.dp)) }
                 }
             }
-            items(sorted.chunked(3), key = { it.first().id }) { row ->
+            items(sorted.chunked(SERIES_EPISODE_COLUMNS), key = { it.first().id }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach { book -> Column(Modifier.weight(1f).clickable { onOpenBook(book.id) }) {
                         DetailImage(libraryImageRequest(context, book.coverUri, book.cloudToken), book.title, Modifier.fillMaxWidth().height(150.dp))
                         Text(book.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                     } }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(SERIES_EPISODE_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             item { Text(strings[R.string.ui_gallery_preview], style = MaterialTheme.typography.titleMedium) }

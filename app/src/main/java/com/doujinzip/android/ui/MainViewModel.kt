@@ -80,6 +80,7 @@ import com.doujinzip.android.model.continueLibraryReader
 import com.doujinzip.android.model.openLibraryReader
 import com.doujinzip.android.model.updateLibrarySeries
 import com.doujinzip.android.model.renameSeriesPages
+import com.doujinzip.android.model.goBackInLibrary
 import com.doujinzip.android.model.reconcileSeriesPages
 import com.doujinzip.android.data.withoutDeletedBooks
 import com.doujinzip.android.model.selectSearchTab
@@ -1425,7 +1426,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun goBackInGalleryTab(): Boolean {
         if (returnFromNewTab(true)) return true
         if (!canGoBackInGalleryTab()) return false
-        applyGalleryWorkspace(uiState.galleryWorkspace.goBack())
+        applyGalleryWorkspace(uiState.galleryWorkspace.goBackInLibrary { name ->
+            val assignments = uiState.customSeriesByBookId
+            uiState.libraryBooks.asSequence()
+                .filter { assignments[it.id]?.name == name }
+                .sortedWith(compareBy<LibraryBook> { assignments[it.id]?.order ?: Int.MAX_VALUE }.thenBy { it.id })
+                .map { it.id }
+                .toList()
+        })
         return true
     }
 
