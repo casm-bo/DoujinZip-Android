@@ -93,11 +93,13 @@ internal fun PresentationActions(value: GalleryPresentation, record: Presentatio
     val external = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { onCover(latestValue, ReaderImageSource(it.toString())) }
     }
-    Box {
+    Row {
+        if (editable) IconButton(onClick = { editor = true }, enabled = !busy,
+            modifier = Modifier.semantics { contentDescription = strings[R.string.ui_edit_metadata] }) { ActionIcon(ActionSymbol.PHOTO) }
+        Box {
         IconButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.semantics { contentDescription = strings[R.string.ui_detail_options] }) { ActionIcon(ActionSymbol.SETTINGS) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (editable) {
-            DropdownMenuItem(text = { Text(strings[R.string.ui_edit_metadata]) }, leadingIcon = { ActionIcon(ActionSymbol.EDIT) }, onClick = { menu = false; editor = true })
             DropdownMenuItem(text = { Text(coverLabel) }, leadingIcon = { ActionIcon(ActionSymbol.PAGE) }, enabled = sources.isNotEmpty(), onClick = { menu = false; coverPicker = true })
             DropdownMenuItem(text = { Text(strings[R.string.ui_cover_from_image]) }, leadingIcon = { ActionIcon(ActionSymbol.FOLDER) }, onClick = { menu = false; external.launch(arrayOf("image/*")) })
             if (onResetCover != null) DropdownMenuItem(text = { Text(strings[R.string.ui_reset_cover]) }, leadingIcon = { ActionIcon(ActionSymbol.REFRESH) }, onClick = { menu = false; onResetCover() })
@@ -114,6 +116,7 @@ internal fun PresentationActions(value: GalleryPresentation, record: Presentatio
                 DropdownMenuItem(text = { Text(syncError ?: strings[R.string.ui_metadata_pending]) }, enabled = false, onClick = {})
             }
         }
+    }
     }
     if (editor) MetadataEditor(latestValue, conflict = record?.conflict, initialMetadata = metadataSeed, onDismiss = { editor = false }, onSave = {
         onSave(it, record?.conflict != null); editor = false

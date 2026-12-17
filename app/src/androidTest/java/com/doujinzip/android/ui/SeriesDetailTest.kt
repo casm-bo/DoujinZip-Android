@@ -50,8 +50,7 @@ class SeriesDetailTest {
         settings()
         compose.onNodeWithText(strings.getString(R.string.ui_cover_from_image)).performClick()
         compose.runOnIdle { assertEquals("content://fixture/external-cover", selected!!.uri) }
-        settings()
-        compose.onNodeWithText(strings.getString(R.string.ui_edit_metadata)).performClick()
+        compose.onNodeWithContentDescription(strings.getString(R.string.ui_edit_metadata)).performClick()
         compose.onNode(hasText("Fixture series") and hasAnyAncestor(isDialog())).performTextReplacement("Edited series")
         compose.onNode(hasText("Original artist") and hasAnyAncestor(isDialog())).performTextReplacement("Series artist")
         compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()

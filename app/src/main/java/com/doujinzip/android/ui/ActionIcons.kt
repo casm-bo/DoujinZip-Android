@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 internal enum class ActionSymbol {
     FILTER, SORT, GRID, LIST, FOLDER, SERIES, SELECT, REFRESH, SYNC, STAR, HEART,
     PAGE, CLEAR, DELETE, LANGUAGE, EDIT, READ, MERGE, SAVE, HIDE, PLAY, PAUSE,
-    SEARCH, DEVICE, PC, BACK, SETTINGS, ADD, BELL, LOCK, APPEARANCE, INFO, BOOK, NEWSPAPER,
+    SEARCH, DEVICE, PC, BACK, SETTINGS, ADD, BELL, LOCK, APPEARANCE, INFO, BOOK, NEWSPAPER, PHOTO,
 }
 
 /** Small vector icons share the surrounding button's color and accessible label. */
@@ -65,6 +65,7 @@ internal fun ActionIcon(symbol: ActionSymbol, modifier: Modifier = Modifier) {
                     moveTo(12f, 21f); cubicTo(5f, 16f, 1f, 11f, 3f, 6f); cubicTo(5f, 1f, 10f, 3f, 12f, 6f)
                     cubicTo(14f, 3f, 19f, 1f, 21f, 6f); cubicTo(23f, 11f, 19f, 16f, 12f, 21f); close()
                 }, color, style = outline)
+                ActionSymbol.PHOTO -> { box(3f, 4f, 18f, 16f); drawCircle(color, 1.6f, Offset(8f, 9f)); path(4f to 17f, 10f to 12f, 14f to 15f, 17f to 10f, 21f to 15f) }
                 ActionSymbol.PAGE -> { path(4f to 2f, 15f to 2f, 20f to 7f, 20f to 22f, 4f to 22f, close = true); path(15f to 2f, 15f to 7f, 20f to 7f); line(8f, 12f, 16f, 12f); line(8f, 17f, 14f, 17f) }
                 ActionSymbol.CLEAR -> { line(5f, 5f, 19f, 19f); line(19f, 5f, 5f, 19f) }
                 ActionSymbol.DELETE -> { line(3f, 6f, 21f, 6f); line(9f, 3f, 15f, 3f); path(5f to 6f, 6f to 21f, 18f to 21f, 19f to 6f); line(10f, 10f, 10f, 17f); line(14f, 10f, 14f, 17f) }
