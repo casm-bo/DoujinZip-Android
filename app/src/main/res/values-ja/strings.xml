@@ -197,6 +197,7 @@
     <string name="ui_desktop">"デスクトップ"</string>
     <string name="ui_read_from_beginning">"最初から読む"</string>
     <string name="ui_continue_reading">"続きを読む"</string>
+    <string name="ui_continue_reading_from_episode">"続きを読む · 第%1$d話から"</string>
     <string name="ui_previous_chapter">"前の話"</string>
     <string name="ui_list">"一覧"</string>
     <string name="ui_next_chapter">"次の話"</string>

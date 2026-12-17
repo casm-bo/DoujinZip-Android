@@ -143,8 +143,9 @@ class SeriesDetailTest {
         var opened: Pair<String, Int>? = null
         compose.setContent { DoujinZipTheme { SeriesDetailContent("Fixture series", books, MainUiState(desktopLibraryReady = true, libraryProgress = mapOf("Second" to 2)),
             {}, {}, {}, { id, page -> opened = id to page }, {}, {}, {}, { _, _ -> }, {}, {}, {}) } }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(strings.getString(R.string.ui_continue_reading)))
-        compose.onNodeWithText(strings.getString(R.string.ui_continue_reading)).performClick()
+        val resumeLabel = strings.getString(R.string.ui_continue_reading_from_episode, 2)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(resumeLabel))
+        compose.onNodeWithText(resumeLabel).performClick()
         assertEquals("Second" to 2, opened)
         compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Second-page-3"))
         compose.onNodeWithContentDescription("Second-page-3").assertExists()

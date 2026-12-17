@@ -197,6 +197,7 @@
     <string name="ui_desktop">"Desktop"</string>
     <string name="ui_read_from_beginning">"Read from beginning"</string>
     <string name="ui_continue_reading">"Continue reading"</string>
+    <string name="ui_continue_reading_from_episode">"Continue reading · Episode %1$d"</string>
     <string name="ui_previous_chapter">"Previous chapter"</string>
     <string name="ui_list">"List"</string>
     <string name="ui_next_chapter">"Next chapter"</string>

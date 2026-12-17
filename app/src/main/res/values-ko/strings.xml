@@ -197,6 +197,7 @@
     <string name="ui_desktop">"데스크톱"</string>
     <string name="ui_read_from_beginning">"처음부터 읽기"</string>
     <string name="ui_continue_reading">"계속해서 읽기"</string>
+    <string name="ui_continue_reading_from_episode">"계속해서 읽기 · %1$d화부터"</string>
     <string name="ui_previous_chapter">"이전화"</string>
     <string name="ui_list">"목록보기"</string>
     <string name="ui_next_chapter">"다음화"</string>

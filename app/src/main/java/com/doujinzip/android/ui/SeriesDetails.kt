@@ -93,8 +93,10 @@ internal fun SeriesDetailContent(name: String, books: List<LibraryBook>, state: 
                     entry.findBook(sorted)?.let { it to page }
                 } } ?: sorted.firstOrNull { (state.libraryProgress[it.id] ?: 0) > 0 }?.let { it to state.libraryProgress.getValue(it.id) }
                 lastRead?.let { (book, page) ->
+                    val episode = sorted.indexOfFirst { it.id == book.id } + 1
                     Button(onClick = { onReadBook(book.id, page.coerceIn(0, (book.pages.size - 1).coerceAtLeast(0))) }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                        ActionIcon(ActionSymbol.PLAY); Text(strings[R.string.ui_continue_reading], Modifier.padding(start = 6.dp))
+                        ActionIcon(ActionSymbol.PLAY)
+                        Text(strings[R.string.ui_continue_reading_from_episode, episode], Modifier.padding(start = 6.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

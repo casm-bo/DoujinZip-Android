@@ -197,6 +197,7 @@
     <string name="ui_desktop">"桌面"</string>
     <string name="ui_read_from_beginning">"从头阅读"</string>
     <string name="ui_continue_reading">"继续阅读"</string>
+    <string name="ui_continue_reading_from_episode">"继续阅读 · 从第%1$d话开始"</string>
     <string name="ui_previous_chapter">"上一话"</string>
     <string name="ui_list">"列表"</string>
     <string name="ui_next_chapter">"下一话"</string>
