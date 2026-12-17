@@ -7,6 +7,12 @@ internal data class AppChangelog(
 
 internal val appChangelog = listOf(
     AppChangelog(
+        version = "1.7.1",
+        changes = listOf(
+            "[🎨 UI 개선] 시리즈 상세의 계속해서 읽기 버튼에 이어 읽을 회차를 표시합니다.",
+        ),
+    ),
+    AppChangelog(
         version = "1.7.0",
         changes = listOf(
             "[🐞 버그 수정] 에피소드 상세에서 전체보기를 열면 뒤로가기로 해당 에피소드 상세에 돌아갑니다. 한 번 더 누르면 시리즈 화면의 해당 회차 위치로 돌아갑니다. 목록에서 열었다면 뒤로가기로 목록을 복원합니다.",
