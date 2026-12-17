@@ -502,6 +502,7 @@
     <string name="ui_webtoon_image_error">ウェブトゥーン表示ができません。再試行するかページ表示を使用してください。</string>
     <string name="ui_detail_options">詳細オプション</string>
     <string name="ui_edit_metadata">メタデータを編集</string>
+    <string name="ui_edit_cover">表紙を編集</string>
     <string name="ui_cover_from_page">作品のページから表紙を選択</string>
     <string name="ui_cover_from_image">外部画像から表紙を選択</string>
     <string name="ui_source_series">原作 / パロディ</string>

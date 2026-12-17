@@ -502,6 +502,7 @@
     <string name="ui_webtoon_image_error">无法以条漫模式显示此图片。请重试或使用分页模式。</string>
     <string name="ui_detail_options">详情选项</string>
     <string name="ui_edit_metadata">编辑元数据</string>
+    <string name="ui_edit_cover">编辑封面</string>
     <string name="ui_cover_from_page">从作品页面选择封面</string>
     <string name="ui_cover_from_image">从外部图片选择封面</string>
     <string name="ui_source_series">原作 / 同人</string>
