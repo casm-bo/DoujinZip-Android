@@ -1415,7 +1415,7 @@ internal fun LibraryWorkCard(
     val context = LocalContext.current
     val model = remember(book.coverUri, book.cloudToken, context) { libraryImageRequest(context, book.coverUri, book.cloudToken) }
     WorkCard(title = book.title, artist = book.metadata.artists.joinToString(),
-        metadata = listOfNotNull(book.metadata.language, strings[R.string.ui_pages, book.pages.size]).joinToString(" · "),
+        metadata = galleryCardMetadata(book.metadata.galleryType, book.metadata.language, book.pages.size) { strings[R.string.ui_pages, it] },
         tags = book.metadata.tags.map { CardTag(tagDisplayInfo(it)) },
         footer = if (progress > 0) strings[R.string.ui_from_page, progress + 1] else "",
         grid = grid, onClick = onOpen, onLongClick = onLongPress, selected = selected, webtoon = book.webtoon == true, border = galleryCardBorder(favorite = favorite)) {
@@ -1560,7 +1560,7 @@ internal fun SeriesCard(
     val tags = remember(books, presentation) { (presentation?.metadata?.tags ?: books.flatMap { it.metadata.tags }.distinct()).map { CardTag(tagDisplayInfo(it)) } }
     val webtoon = remember(books) { books.any { it.webtoon == true } }
     WorkCard(title = presentation?.title ?: name, artist = artists,
-        metadata = strings[R.string.ui_chapters, books.size, ""],
+        metadata = books.size.takeIf { it > 0 }?.let { strings[R.string.ui_chapters, it] }.orEmpty(),
         tags = tags,
         footer = strings[R.string.ui_series], grid = !listMode, onClick = onClick, onLongClick = onLongPress, selected = selected,
         webtoon = webtoon,

@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WorkCardTest {
+    @Test fun galleryMetadataOnlySeparatesAvailableValues() {
+        val pageLabel = { count: Int -> "$count pages" }
+        assertEquals("", galleryCardMetadata(null, "  ", 0, pageLabel))
+        assertEquals("24 pages", galleryCardMetadata("", null, 24, pageLabel))
+        assertEquals("Manga · Korean", galleryCardMetadata(" Manga ", "Korean", -1, pageLabel))
+        assertEquals("Manga · 24 pages", galleryCardMetadata("Manga", "", 24, pageLabel))
+    }
+
     @Test fun toolbarUsesMeasuredWidthsForNarrowScreensAndLargerFonts() {
         assertFalse(galleryToolsTwoRows(600, 200, 220, 8))
         assertTrue(galleryToolsTwoRows(360, 200, 220, 8))

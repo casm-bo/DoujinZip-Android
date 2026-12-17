@@ -268,7 +268,7 @@
     <string name="ui_cloud">"클라우드"</string>
     <string name="ui_local">"로컬"</string>
     <string name="ui_cloud_local">"클라우드 · 로컬"</string>
-    <string name="ui_chapters">"%1$s화 · %2$s"</string>
+    <string name="ui_chapters">"%1$s화"</string>
     <string name="ui_pinned">"고정"</string>
     <string name="ui_preparing_pages">"페이지를 준비하는 중…"</string>
     <string name="ui_could_not_open_book">"책을 열 수 없습니다."</string>

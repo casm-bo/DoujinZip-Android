@@ -567,11 +567,12 @@ internal fun GalleryCard(
         libraryCover?.let { libraryImageRequest(context, it, libraryBook.cloudToken) }
             ?: gallery.thumbnailUrl?.let { hitomiImageRequest(context, it, gallery.id, crossfade = false, preview = true) }
     }
+    val artists = gallery.artists.filter(String::isNotBlank)
     WorkCard(
         title = preferredLocalizedTitle(gallery.title),
-        artist = gallery.artists.joinToString().ifBlank { strings[R.string.ui_no_artist_information] },
-        artistLinks = if (linkArtists) gallery.artists.map { name -> name to { onSearchFacet("artist:$name") } } else emptyList(),
-        metadata = listOfNotNull(gallery.language, gallery.pageCount.takeIf { it > 0 }?.let { strings[R.string.ui_pages, it] }).joinToString(" · "),
+        artist = artists.joinToString(),
+        artistLinks = if (linkArtists) artists.map { name -> name to { onSearchFacet("artist:$name") } } else emptyList(),
+        metadata = galleryCardMetadata(gallery.galleryType, gallery.language, gallery.pageCount) { strings[R.string.ui_pages, it] },
         tags = gallery.tags.map { tag -> CardTag(tagDisplayInfo(tag.name, tag.type)) { onSearchFacet(tagSearchFacet(tag.name, tag.type)) } },
         footer = gallery.loadError ?: formatGalleryPublishedDate(gallery.publishedDate)?.let { strings[R.string.ui_uploaded, it] }.orEmpty(),
         footerError = gallery.loadError != null,

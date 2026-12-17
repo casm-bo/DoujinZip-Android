@@ -125,6 +125,11 @@ private fun WorkTags(tags: List<CardTag>, rows: Int, modifier: Modifier) {
     }
 }
 
+internal fun galleryCardMetadata(type: String?, language: String?, pageCount: Int, pageLabel: (Int) -> String): String =
+    listOfNotNull(type?.trim(), language?.trim(), pageCount.takeIf { it > 0 }?.let(pageLabel))
+        .filter(String::isNotBlank)
+        .joinToString(" · ")
+
 @Composable
 internal fun WorkCard(
     title: String,
@@ -162,8 +167,8 @@ internal fun WorkCard(
                     withLink(LinkAnnotation.Clickable(name, linkInteractionListener = { search() })) { append(name) }
                 }
             }
-            Text(artistText, style = typography.bodySmall, color = MaterialTheme.colorScheme.primary, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(metadata, style = typography.labelSmall, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (artistText.isNotBlank()) Text(artistText, style = typography.bodySmall, color = MaterialTheme.colorScheme.primary, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (metadata.isNotBlank()) Text(metadata, style = typography.labelSmall, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val displayTags = if (webtoon) listOf(CardTag(TagDisplayInfo(androidx.compose.ui.platform.LocalResources.current[com.doujinzip.android.R.string.ui_webtoon_tag], TagStyle.DEFAULT))) +
                 tags.filterNot { it.info.text.equals("webtoon", true) } else tags
             if (displayTags.isNotEmpty()) {

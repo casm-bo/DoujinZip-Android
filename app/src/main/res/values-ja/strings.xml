@@ -268,7 +268,7 @@
     <string name="ui_cloud">"クラウド"</string>
     <string name="ui_local">"ローカル"</string>
     <string name="ui_cloud_local">"クラウド · ローカル"</string>
-    <string name="ui_chapters">"%1$s話 · %2$s"</string>
+    <string name="ui_chapters">"%1$s話"</string>
     <string name="ui_pinned">"固定"</string>
     <string name="ui_preparing_pages">"ページを準備中…"</string>
     <string name="ui_could_not_open_book">"本を開けません。"</string>
