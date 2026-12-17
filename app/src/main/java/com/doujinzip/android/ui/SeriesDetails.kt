@@ -200,8 +200,11 @@ internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignm
         if (failed) Text(strings[R.string.ui_series_edit_conflict], Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
         if (adding) {
             val candidates = remember(books, order, query, assignments, sort) {
-                sortLibraryBooks(filterLibraryBooksByQuery(books.filter { it.id !in order }, query, assignments), sort)
+                val currentIds = order.toHashSet()
+                sortLibraryBooks(filterLibraryBooksByQuery(books.filter { it.id !in currentIds }, query, assignments), sort)
             }
+            val candidateIds = remember(candidates) { candidates.mapTo(linkedSetOf()) { it.id } }
+            val allCandidatesSelected = candidateIds.isNotEmpty() && chosen.containsAll(candidateIds)
             Column(Modifier.weight(1f)) {
                 OutlinedTextField(query, { query = it }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -213,7 +216,14 @@ internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignm
                     } }),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = candidateIds.isNotEmpty(),
+                        onClick = { chosen = if (allCandidatesSelected) chosen - candidateIds else chosen + candidateIds },
+                    ) {
+                        Text(strings[if (allCandidatesSelected) R.string.ui_deselect_all else R.string.ui_select_all])
+                    }
                     LibrarySortMenu(sort, { sort = it; preferences.saveSeriesEpisodeSort(it) })
                 }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -244,9 +254,18 @@ internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignm
                 }
             }
         } else {
+            val episodes = remember(order, byId) { order.mapNotNull(byId::get) }
+            val episodeIds = remember(episodes) { episodes.mapTo(linkedSetOf()) { it.id } }
+            val allEpisodesSelected = episodeIds.isNotEmpty() && selected.containsAll(episodeIds)
+            if (episodes.isNotEmpty()) TextButton(
+                onClick = { selected = if (allEpisodesSelected) emptySet() else episodeIds },
+                modifier = Modifier.padding(horizontal = 12.dp),
+            ) {
+                Text(strings[if (allEpisodesSelected) R.string.ui_deselect_all else R.string.ui_select_all])
+            }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (order.isEmpty()) Text(strings[R.string.ui_empty_series_keeps_files], Modifier.padding(16.dp))
-                else LibrarySeriesOrderEditor(order.mapNotNull(byId::get), order.mapIndexed { index, id -> id to CustomSeriesAssignment(name, index) }.toMap(),
+                else LibrarySeriesOrderEditor(episodes, order.mapIndexed { index, id -> id to CustomSeriesAssignment(name, index) }.toMap(),
                     onReorder = { order = it }, selectedIds = selected, onSelect = { selected = if (it in selected) selected - it else selected + it })
             }
             if (selected.isEmpty()) {
@@ -255,7 +274,7 @@ internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignm
                 }
             } else {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { selected = emptySet() }, modifier = Modifier.weight(1f)) {
+                    if (!allEpisodesSelected) OutlinedButton(onClick = { selected = emptySet() }, modifier = Modifier.weight(1f)) {
                         Text(strings[R.string.ui_deselect_all])
                     }
                     Button(onClick = { order = order.filterNot { it in selected }; selected = emptySet() }, modifier = Modifier.weight(1f)) {

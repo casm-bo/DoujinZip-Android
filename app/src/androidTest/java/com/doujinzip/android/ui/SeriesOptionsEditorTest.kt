@@ -95,6 +95,24 @@ class SeriesOptionsEditorTest {
         assertEquals(2, assignments.count { it.value.name == "Target" })
     }
 
+    @Test fun selectAllCanClearOrExcludeEveryCurrentEpisode() {
+        val strings = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        var saved: List<String>? = null
+        compose.setContent { DoujinZipTheme { SeriesOptionsEditor("Target", books, assignments, PaddingValues(0.dp),
+            onSave = { _, order, _ -> saved = order; true }, onDone = {}, onCancel = {}) } }
+        val selectAll = compose.onNodeWithText(strings.getString(R.string.ui_select_all))
+        val exclude = compose.onNodeWithText(strings.getString(R.string.ui_exclude_episodes))
+        selectAll.performClick()
+        exclude.assertIsEnabled()
+        compose.onNodeWithText(strings.getString(R.string.ui_deselect_all)).performClick()
+        exclude.assertDoesNotExist()
+        selectAll.performClick()
+        exclude.performClick()
+        assertNull(saved)
+        compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()
+        assertEquals(emptyList<String>(), saved)
+    }
+
     @Test fun episodeSearchUsesGalleryFacetsAndPreservesHiddenSelections() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val strings = context.resources
@@ -117,7 +135,13 @@ class SeriesOptionsEditorTest {
         compose.onNodeWithText("Other candidate").assertDoesNotExist()
         compose.onNodeWithText("C").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performImeAction()
-        compose.onNodeWithText("Find me").performClick()
+        val selectAll = compose.onNodeWithText(strings.getString(R.string.ui_select_all))
+        val add = compose.onNodeWithText(strings.getString(R.string.ui_add_episodes) + " ·", substring = true)
+        selectAll.performClick()
+        compose.onNodeWithText(strings.getString(R.string.ui_deselect_all)).performClick()
+        add.assertTextContains(strings.getString(R.string.ui_selected, 1), substring = true)
+        selectAll.performClick()
+        add.assertTextContains(strings.getString(R.string.ui_selected, 2), substring = true)
         compose.onNodeWithText(strings.getString(R.string.ui_add_episodes) + " ·", substring = true).performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()
         assertEquals(listOf("A", "B", "C", "D"), saved)
