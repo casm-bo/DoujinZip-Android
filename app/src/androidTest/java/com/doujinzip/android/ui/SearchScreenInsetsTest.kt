@@ -84,7 +84,6 @@ class SearchScreenInsetsTest {
                         onDeleteBooks = {},
                         onRenameBook = { _, _ ->  },
                         onRemoveBooksFromSeries = {},
-                        onRenameSeries = { _, _ ->  },
                         onMergeSeries = { _, _ ->  },
                         onDeleteSeries = {},
                         onAutoCreateSeries = {},

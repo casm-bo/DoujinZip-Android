@@ -2396,14 +2396,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun commitLibrarySeriesEdit(name: String, baseline: Map<String, CustomSeriesAssignment>, orderedIds: List<String>): Boolean {
+    fun commitLibrarySeriesEdit(name: String, baseline: Map<String, CustomSeriesAssignment>, orderedIds: List<String>, editedName: String = name): Boolean {
         if (requireDesktopEdit() == null) return false
         if (orderedIds.distinct().size != orderedIds.size || orderedIds.any { id -> uiState.libraryBooks.none { it.id == id } }) return false
         val current = uiState.customSeriesByBookId
         fun membership(values: Map<String, CustomSeriesAssignment>) = values.filterValues { it.name == name }.mapValues { it.value.order }
         if (membership(current) != membership(baseline)) return false
         if (orderedIds.any { id -> current[id]?.let { it.name to it.order } != baseline[id]?.let { it.name to it.order } }) return false
-        val assignments = com.doujinzip.android.model.replaceSeriesMembers(current, name, orderedIds, System.currentTimeMillis())
+        val newName = editedName.trim()
+        if (newName.isEmpty() || !ensureValidSeriesName(newName)) return false
+        if (newName != name && (current.values.any { it.name == newName } || seriesPresentationConflict(name))) return false
+        val modifiedAt = System.currentTimeMillis()
+        val assignments = com.doujinzip.android.model.replaceSeriesMembers(current, name, orderedIds, modifiedAt)
+            .mapValues { (_, entry) ->
+                if (newName != name && entry.name == name) entry.copy(name = newName, modifiedAt = modifiedAt) else entry
+            }
         return persistCustomSeries(assignments)
     }
 
@@ -2740,24 +2747,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             affectedNames,
             modifiedAt,
         )
-        persistCustomSeries(assignments)
-    }
-
-    fun renameLibrarySeries(oldName: String, newName: String) {
-        val normalized = newName.trim()
-        if (normalized.isEmpty() || oldName == normalized) return
-        if (!ensureValidSeriesName(normalized)) return
-        if (seriesPresentationConflict(oldName)) {
-            uiState = uiState.copy(message = getApplication<Application>().getString(com.doujinzip.android.R.string.ui_metadata_conflict), isError = true)
-            return
-        }
-        val modifiedAt = System.currentTimeMillis()
-        val renamed = uiState.customSeriesByBookId.mapValues { (_, assignment) ->
-            if (assignment.name == oldName) {
-                assignment.copy(name = normalized, modifiedAt = modifiedAt)
-            } else assignment
-        }
-        val assignments = reindexSeriesAssignments(renamed)
         persistCustomSeries(assignments)
     }
 

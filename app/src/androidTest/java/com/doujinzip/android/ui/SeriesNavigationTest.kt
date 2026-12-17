@@ -42,7 +42,7 @@ class SeriesNavigationTest {
                 onReadFilterChange = {}, onVisibilityFilterChange = {}, onSortChange = {}, onLocationChange = {}, onRefresh = {}, onOpenBook = {},
                 onToggleFavorite = {}, onToggleSeriesFavorite = {}, onToggleRead = {}, onAddFavorites = {}, onMarkRead = {}, onMarkUnread = {},
                 onAssignSeries = { _, _ -> }, onAppendSeries = { _, _ -> true }, onSetBooksHidden = { _, _ -> }, onDeleteBooks = {}, onRenameBook = { _, _ -> },
-                onRemoveBooksFromSeries = {}, onRenameSeries = { _, _ -> }, onMergeSeries = { _, _ -> }, onDeleteSeries = {}, onAutoCreateSeries = {},
+                onRemoveBooksFromSeries = {}, onMergeSeries = { _, _ -> }, onDeleteSeries = {}, onAutoCreateSeries = {},
                 onSeriesModeChange = { filterChanges++; state = state.copy(librarySeriesMode = it) },
                 onSelectedSeriesChange = { seriesPage = it?.let { name -> BrowserPage.LibrarySeries(name) } }, onBackToSearch = {},
                 pageKey = "fixture", initialScrollAnchorKey = null, initialScrollIndex = 0, initialScrollOffset = 12,

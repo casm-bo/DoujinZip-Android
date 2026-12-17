@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -11,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -25,7 +28,7 @@ import kotlinx.coroutines.flow.filter
 
 @Composable
 internal fun SeriesDetailContent(name: String, books: List<LibraryBook>, state: MainUiState, onList: () -> Unit, onEdit: () -> Unit,
-    onOpenBook: (String) -> Unit, onReadBook: (String, Int) -> Unit, onRename: () -> Unit, onFavorite: () -> Unit,
+    onOpenBook: (String) -> Unit, onReadBook: (String, Int) -> Unit, onFavorite: () -> Unit,
     onRead: (Set<String>) -> Unit, onUnread: (Set<String>) -> Unit, onHidden: (Set<String>, Boolean) -> Unit, onDelete: () -> Unit,
     onSearchFacet: (String) -> Unit, onSearchLanguage: (String) -> Unit, onLoadPreview: (String) -> Unit = {},
     pageKey: String = name, initialPosition: ReaderPosition = ReaderPosition(0), onPositionChange: (ReaderPosition) -> Unit = {},
@@ -74,7 +77,6 @@ internal fun SeriesDetailContent(name: String, books: List<LibraryBook>, state: 
                                     DetailMenuAction("${strings[R.string.ui_cover_from_work]} · ${strings[R.string.ui_keep_phone_edit]}", ActionSymbol.EDIT) { onSavePresentation(coverRecord.value, true) },
                                     DetailMenuAction("${strings[R.string.ui_cover_from_work]} · ${strings[R.string.ui_use_pc_edit]}", ActionSymbol.PC) { onAcceptRemote(coverKey) }) else emptyList()) +
                                 listOf(DetailMenuAction(strings[R.string.ui_series_options_edit], ActionSymbol.SORT, onEdit),
-                                    DetailMenuAction(strings[R.string.ui_rename_series], ActionSymbol.EDIT, onRename),
                                     DetailMenuAction(strings[if (favorite) R.string.ui_remove_favorite else R.string.ui_add_favorite], ActionSymbol.STAR, onFavorite),
                                     DetailMenuAction(strings[if (read) R.string.ui_mark_unread else R.string.ui_mark_read], ActionSymbol.READ) { if (read) onUnread(ids) else onRead(ids) },
                                     DetailMenuAction(strings[if (hidden) R.string.ui_unhide else R.string.ui_hide], ActionSymbol.HIDE) { onHidden(ids, !hidden) },
@@ -139,7 +141,7 @@ internal fun SeriesDetailContent(name: String, books: List<LibraryBook>, state: 
 
 @Composable
 internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignments: Map<String, CustomSeriesAssignment>, contentPadding: PaddingValues,
-    onSave: (Map<String, CustomSeriesAssignment>, List<String>) -> Boolean, onDone: () -> Unit, onCancel: () -> Unit,
+    onSave: (Map<String, CustomSeriesAssignment>, List<String>, String) -> Boolean, onDone: () -> Unit, onCancel: () -> Unit,
     displayTitle: String = name) {
     val strings = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
@@ -153,36 +155,45 @@ internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignm
         val entry = json.getJSONObject(id); CustomSeriesAssignment(entry.getString("name"), entry.getInt("order"), entry.getLong("modifiedAt"))
     } } }
     var order by rememberSaveable(name) { mutableStateOf(baseline.entries.filter { it.value.name == name }.sortedWith(compareBy({ it.value.order }, { it.key })).map { it.key }) }
+    var title by rememberSaveable(name) { mutableStateOf(displayTitle) }
+    var editingTitle by rememberSaveable(name) { mutableStateOf(false) }
     var selected by rememberSaveable(name) { mutableStateOf(emptySet<String>()) }
     var adding by rememberSaveable(name) { mutableStateOf(false) }
     var chosen by rememberSaveable(name) { mutableStateOf(emptySet<String>()) }
     var query by rememberSaveable(name) { mutableStateOf("") }
     var failed by remember { mutableStateOf(false) }
     val byId = remember(books) { books.associateBy { it.id } }
-    BackHandler { if (adding) { adding = false; chosen = emptySet() } else onCancel() }
+    val titleFocus = remember { FocusRequester() }
+    LaunchedEffect(editingTitle) { if (editingTitle) { titleFocus.requestFocus(); keyboard?.show() } }
+    BackHandler {
+        when {
+            adding -> { adding = false; chosen = emptySet() }
+            editingTitle -> editingTitle = false
+            else -> onCancel()
+        }
+    }
     Column(Modifier.fillMaxSize().padding(contentPadding).consumeWindowInsets(contentPadding)
         .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)).imePadding()) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(displayTitle, Modifier.weight(1f).padding(end = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = { if (adding) { adding = false; chosen = emptySet() } else onCancel() }) {
-                        Text(strings[if (adding) R.string.ui_return else R.string.ui_cancel])
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (adding) {
+                    Text(strings[R.string.ui_add_episodes], Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = { adding = false; chosen = emptySet() }) { Text(strings[R.string.ui_return]) }
+                } else {
+                    if (editingTitle) OutlinedTextField(title, { title = it }, modifier = Modifier.weight(1f).focusRequester(titleFocus), singleLine = true,
+                        label = { Text(strings[R.string.ui_title]) }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { editingTitle = false; keyboard?.hide() }))
+                    else Row(Modifier.weight(1f).clickable { editingTitle = true }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(title, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                        ActionIcon(ActionSymbol.EDIT)
                     }
+                    TextButton(onClick = onCancel) { Text(strings[R.string.ui_cancel]) }
                     Button(onClick = {
-                        if (adding) { order = order + chosen.filter { it !in order }; chosen = emptySet(); adding = false }
-                        else { failed = !onSave(baseline, order); if (!failed) onDone() }
-                    }, enabled = if (adding) chosen.isNotEmpty() else order.all { it in byId }) {
-                        Text(strings[if (adding) R.string.ui_confirm else R.string.ui_save])
-                    }
-                }
-                if (!adding) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { query = ""; adding = true }, modifier = Modifier.weight(1f)) {
-                        ActionIcon(ActionSymbol.ADD); Text(strings[R.string.ui_add_episodes], Modifier.padding(start = 6.dp))
-                    }
-                    OutlinedButton(onClick = { order = order.filterNot { it in selected }; selected = emptySet() }, enabled = selected.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                        ActionIcon(ActionSymbol.DELETE); Text(strings[R.string.ui_exclude_episodes], Modifier.padding(start = 6.dp))
-                    }
+                        failed = !onSave(baseline, order, if (title == displayTitle) name else title.trim())
+                        if (!failed) onDone()
+                    }, enabled = title.isNotBlank() && order.all { it in byId }) { Text(strings[R.string.ui_save]) }
                 }
             }
         }
@@ -206,16 +217,52 @@ internal fun SeriesOptionsEditor(name: String, books: List<LibraryBook>, assignm
                     LibrarySortMenu(sort, { sort = it; preferences.saveSeriesEpisodeSort(it) })
                 }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(candidates, key = { it.id }) { book ->
-                LibraryWorkCard(book, 0, grid = false, favorite = false, read = false,
-                    selected = book.id in chosen, selectionMode = true,
-                    onOpen = { chosen = if (book.id in chosen) chosen - book.id else chosen + book.id }, onLongPress = {},
-                    onToggleFavorite = {}, badgeScale = .82f)
-            }
+                    items(candidates, key = { it.id }) { book ->
+                        val checked = book.id in chosen
+                        Row(Modifier.fillMaxWidth().toggleable(value = checked) {
+                            chosen = if (it) chosen + book.id else chosen - book.id
+                        }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Checkbox(checked, onCheckedChange = null)
+                            DetailImage(libraryImageRequest(context, book.coverUri, book.cloudToken), null, Modifier.size(width = 38.dp, height = 54.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(book.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                assignments[book.id]?.name?.let { source ->
+                                    Text(source, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+                Button(onClick = {
+                    order = order + chosen.filterNot { it in order }
+                    chosen = emptySet()
+                    adding = false
+                }, enabled = chosen.isNotEmpty(), modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                    ActionIcon(ActionSymbol.ADD)
+                    Text("${strings[R.string.ui_add_episodes]} · ${strings[R.string.ui_selected, chosen.size]}", Modifier.padding(start = 6.dp))
                 }
             }
-        } else if (order.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(strings[R.string.ui_empty_series_keeps_files], Modifier.padding(16.dp)) }
-        else LibrarySeriesOrderEditor(order.mapNotNull(byId::get), order.mapIndexed { index, id -> id to CustomSeriesAssignment(name, index) }.toMap(),
-            onReorder = { order = it }, selectedIds = selected, onSelect = { selected = if (it in selected) selected - it else selected + it })
+        } else {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (order.isEmpty()) Text(strings[R.string.ui_empty_series_keeps_files], Modifier.padding(16.dp))
+                else LibrarySeriesOrderEditor(order.mapNotNull(byId::get), order.mapIndexed { index, id -> id to CustomSeriesAssignment(name, index) }.toMap(),
+                    onReorder = { order = it }, selectedIds = selected, onSelect = { selected = if (it in selected) selected - it else selected + it })
+            }
+            if (selected.isEmpty()) {
+                OutlinedButton(onClick = { query = ""; adding = true }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                    ActionIcon(ActionSymbol.ADD); Text(strings[R.string.ui_add_episodes], Modifier.padding(start = 6.dp))
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { selected = emptySet() }, modifier = Modifier.weight(1f)) {
+                        Text(strings[R.string.ui_deselect_all])
+                    }
+                    Button(onClick = { order = order.filterNot { it in selected }; selected = emptySet() }, modifier = Modifier.weight(1f)) {
+                        Text(strings[R.string.ui_exclude_episodes])
+                    }
+                }
+            }
+        }
     }
 }

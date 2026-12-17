@@ -23,7 +23,7 @@ class SeriesOptionsEditorTest {
     @Test fun largeTitleStartsBelowStatusBarOnIndependentSeriesRoute() {
         compose.activityRule.scenario.onActivity { it.enableEdgeToEdge() }
         compose.setContent { DoujinZipTheme(fontSizeSp = 28f) { SeriesOptionsEditor("Target", books, assignments, PaddingValues(0.dp),
-            onSave = { _, _ -> true }, onDone = {}, onCancel = {}, displayTitle = "Edited title") } }
+            onSave = { _, _, _ -> true }, onDone = {}, onCancel = {}, displayTitle = "Edited title") } }
         var top = 0
         compose.activityRule.scenario.onActivity {
             top = androidx.core.view.ViewCompat.getRootWindowInsets(it.window.decorView)!!.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
@@ -39,31 +39,43 @@ class SeriesOptionsEditorTest {
         var saved: List<String>? = null
         var done = false
         compose.setContent { DoujinZipTheme { SeriesOptionsEditor("Target", books, assignments, PaddingValues(0.dp),
-            onSave = { baseline, order -> assertEquals(assignments, baseline); saved = order; true }, onDone = { done = true }, onCancel = {}) } }
+            onSave = { baseline, order, _ -> assertEquals(assignments, baseline); saved = order; true }, onDone = { done = true }, onCancel = {}) } }
         compose.onAllNodes(isToggleable())[0].performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_exclude_episodes)).performClick()
         assertNull(saved)
         compose.onNodeWithText(strings.getString(R.string.ui_add_episodes)).performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_save)).assertDoesNotExist()
         compose.onNodeWithText(strings.getString(R.string.ui_cancel)).assertDoesNotExist()
-        compose.onNodeWithText(strings.getString(R.string.ui_add_episodes)).assertDoesNotExist()
+        compose.onNodeWithText(strings.getString(R.string.ui_add_episodes)).assertExists()
         compose.onNodeWithText(strings.getString(R.string.ui_exclude_episodes)).assertDoesNotExist()
-        compose.onNodeWithText(strings.getString(R.string.ui_confirm)).assertIsNotEnabled()
+        compose.onNodeWithText(strings.getString(R.string.ui_add_episodes) + " ·", substring = true).assertIsNotEnabled()
         compose.onNodeWithText(strings.getString(R.string.ui_return)).assertExists()
         compose.onNodeWithText(strings.getString(R.string.ui_sort)).assertExists()
         compose.onNodeWithText("C").performClick()
-        compose.onNodeWithText(strings.getString(R.string.ui_confirm)).performClick()
+        compose.onNodeWithText(strings.getString(R.string.ui_add_episodes) + " ·", substring = true).performClick()
         assertNull(saved)
         compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()
         assertEquals(listOf("B", "C"), saved)
         assertTrue(done)
         assertEquals(3, books.size)
     }
+    @Test fun titleCanBeEditedInsideOptionsAndIsSavedWithTheOrder() {
+        val strings = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        var savedTitle: String? = null
+        compose.setContent { DoujinZipTheme { SeriesOptionsEditor("Target", books, assignments, PaddingValues(0.dp),
+            onSave = { _, order, title -> assertEquals(listOf("A", "B"), order); savedTitle = title; true },
+            onDone = {}, onCancel = {}) } }
+        compose.onNodeWithText("Target").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Renamed target")
+        compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()
+        assertEquals("Renamed target", savedTitle)
+    }
+
     @Test fun dragReordersOnlyDraftUntilSave() {
         val strings = InstrumentationRegistry.getInstrumentation().targetContext.resources
         var saves = 0
         compose.setContent { DoujinZipTheme { SeriesOptionsEditor("Target", books, assignments, PaddingValues(0.dp),
-            onSave = { _, order -> assertEquals(listOf("B", "A"), order); saves++; true }, onDone = {}, onCancel = {}) } }
+            onSave = { _, order, _ -> assertEquals(listOf("B", "A"), order); saves++; true }, onDone = {}, onCancel = {}) } }
         val delta = compose.onNodeWithText("A").fetchSemanticsNode().boundsInRoot.center.y - compose.onNodeWithText("B").fetchSemanticsNode().boundsInRoot.center.y
         compose.onNodeWithText("B").performTouchInput { down(center); advanceEventTime(700); moveBy(Offset(0f, delta * 1.2f)); up() }
         assertEquals(0, saves)
@@ -75,7 +87,7 @@ class SeriesOptionsEditorTest {
         var saves = 0
         var cancelled = false
         compose.setContent { DoujinZipTheme { SeriesOptionsEditor("Target", books, assignments, PaddingValues(0.dp),
-            onSave = { _, _ -> saves++; true }, onDone = {}, onCancel = { cancelled = true }) } }
+            onSave = { _, _, _ -> saves++; true }, onDone = {}, onCancel = { cancelled = true }) } }
         compose.onAllNodes(isToggleable())[0].performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_exclude_episodes)).performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_cancel)).performClick()
@@ -94,7 +106,7 @@ class SeriesOptionsEditorTest {
             val themed = remember { android.view.ContextThemeWrapper(context, R.style.Theme_DoujinZip) }
             CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides themed) {
                 DoujinZipTheme(fontSizeSp = 24f) { SeriesOptionsEditor("Target", candidates, assignments, PaddingValues(24.dp, 0.dp),
-                    onSave = { _, order -> saved = order; true }, onDone = {}, onCancel = {}) }
+                    onSave = { _, order, _ -> saved = order; true }, onDone = {}, onCancel = {}) }
             }
         }
         compose.onNodeWithText(strings.getString(R.string.ui_add_episodes)).performClick()
@@ -106,7 +118,7 @@ class SeriesOptionsEditorTest {
         compose.onNodeWithText("C").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).performImeAction()
         compose.onNodeWithText("Find me").performClick()
-        compose.onNodeWithText(strings.getString(R.string.ui_confirm)).performClick()
+        compose.onNodeWithText(strings.getString(R.string.ui_add_episodes) + " ·", substring = true).performClick()
         compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()
         assertEquals(listOf("A", "B", "C", "D"), saved)
     }

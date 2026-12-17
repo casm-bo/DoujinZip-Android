@@ -35,7 +35,7 @@ class SeriesDetailTest {
         }
         val owner = object : androidx.activity.result.ActivityResultRegistryOwner { override val activityResultRegistry = registry }
         compose.setContent { CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) { DoujinZipTheme {
-            SeriesDetailContent("Fixture series", books, state, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, { _, _ -> }, {}, {}, {},
+            SeriesDetailContent("Fixture series", books, state, {}, {}, {}, { _, _ -> }, {}, {}, {}, { _, _ -> }, {}, {}, {},
                 onSavePresentation = { value, _ -> saved = value; state = state.copy(presentations = mapOf(value.key to com.doujinzip.android.data.PresentationRecord(value))) },
                 onCover = { value, source -> assertEquals(seriesCoverPresentationKey("Fixture series"), value.key); selected = source })
         } } }
@@ -77,7 +77,7 @@ class SeriesDetailTest {
         val value = GalleryPresentation(seriesCoverPresentationKey("Group"), "Group", LibraryMetadata(), coverHash = "a".repeat(64))
         compose.setContent { DoujinZipTheme { SeriesDetailContent("Group", books,
             MainUiState(desktopLibraryReady = true, presentations = mapOf(value.key to com.doujinzip.android.data.PresentationRecord(value))),
-            {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}) } }
+            {}, {}, {}, { _, _ -> }, {}, {}, {}, { _, _ -> }, {}, {}, {}) } }
         compose.runOnIdle { books = listOf(book.copy(metadata = book.metadata.copy(tags = listOf("Original tag", "Fresh tag")))) }
         compose.onNodeWithText("Fresh tag").assertExists()
     }
@@ -108,7 +108,7 @@ class SeriesDetailTest {
                     onPreferencesChange = {})
             } else SeriesDetailContent("Navigation series", books, MainUiState(desktopLibraryReady = true, ), {}, {}, {},
                 { id, page -> workspace = workspace.openLibraryReader(BrowserPage.LibraryReader(id, books.first { it.id == id }.title, page)) },
-                {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
+                {}, {}, {}, { _, _ -> }, {}, {}, {})
         } }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(context.getString(R.string.ui_read_from_beginning)))
         compose.onNodeWithText(context.getString(R.string.ui_read_from_beginning)).performClick()
@@ -133,7 +133,7 @@ class SeriesDetailTest {
             pages = List(4) { LibraryPage("file:///fixture-$name-$it.png", "$name-page-$it") }, modifiedAt = 1) }
         var opened: Pair<String, Int>? = null
         compose.setContent { DoujinZipTheme { SeriesDetailContent("Fixture series", books, MainUiState(desktopLibraryReady = true, libraryProgress = mapOf("Second" to 2)),
-            {}, {}, {}, { id, page -> opened = id to page }, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}) } }
+            {}, {}, {}, { id, page -> opened = id to page }, {}, {}, {}, { _, _ -> }, {}, {}, {}) } }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(strings.getString(R.string.ui_continue_reading)))
         compose.onNodeWithText(strings.getString(R.string.ui_continue_reading)).performClick()
         assertEquals("Second" to 2, opened)

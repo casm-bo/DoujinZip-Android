@@ -264,7 +264,6 @@ fun LibraryScreen(
     onDeleteBooks: (Set<String>) -> Unit,
     onRenameBook: (String, String) -> Unit,
     onRemoveBooksFromSeries: (Set<String>) -> Unit,
-    onRenameSeries: (String, String) -> Unit,
     onMergeSeries: (List<String>, String) -> Unit,
     onDeleteSeries: (Set<String>) -> Unit,
     onAutoCreateSeries: () -> Unit,
@@ -279,7 +278,7 @@ fun LibraryScreen(
     onSubmitSearch: () -> Unit = {},
     onRecentSearch: (String) -> Unit = {},
     onClearSearchHistory: () -> Unit = {},
-    onCommitSeriesEdit: (String, Map<String, CustomSeriesAssignment>, List<String>) -> Boolean = { _, _, _ -> false },
+    onCommitSeriesEdit: (String, Map<String, CustomSeriesAssignment>, List<String>, String) -> Boolean = { _, _, _, _ -> false },
     onReadBook: (String, Int) -> Unit = { id, _ -> onOpenBook(id) },
     onSearchFacet: (String) -> Unit = {},
     onSearchLanguage: (String) -> Unit = {},
@@ -320,7 +319,6 @@ fun LibraryScreen(
     var pendingSeriesSelection by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteDialog by rememberSaveable { mutableStateOf(false) }
     var renameBookDialog by rememberSaveable { mutableStateOf(false) }
-    var renameSeriesDialog by rememberSaveable { mutableStateOf(false) }
     var mergeSeriesDialog by rememberSaveable { mutableStateOf(false) }
     var renameInput by rememberSaveable { mutableStateOf("") }
     val viewMode = runCatching { LibraryViewMode.valueOf(viewModeName) }
@@ -497,7 +495,7 @@ fun LibraryScreen(
     }
     editingSeriesName?.let { name ->
         SeriesOptionsEditor(name, state.libraryBooks, state.customSeriesByBookId, contentPadding,
-            onSave = { baseline, ids -> onCommitSeriesEdit(name, baseline, ids) },
+            onSave = { baseline, ids, title -> onCommitSeriesEdit(name, baseline, ids, title) },
             onDone = { editingSeriesName = null; selectionMode = false; seriesSelectionMode = false; selectedIds = emptySet(); selectedSeriesNames = emptySet() },
             onCancel = { editingSeriesName = null },
             displayTitle = state.presentations[seriesPresentationKey(name)]?.value?.title ?: name)
@@ -593,12 +591,7 @@ fun LibraryScreen(
                         renameInput = firstSelectedSeriesName ?: selectedSeriesNames.first()
                         mergeSeriesDialog = true
                     }) else null,
-                    onRename = selectedSeriesNames.singleOrNull()?.let { series ->
-                        {
-                            renameInput = series
-                            renameSeriesDialog = true
-                        }
-                    },
+                    onRename = null,
                     onEditSeries = selectedSeriesNames.singleOrNull()?.let { name -> { editingSeriesName = name } },
                     onDelete = { deleteDialog = true },
                     onClose = {
@@ -686,7 +679,6 @@ fun LibraryScreen(
                 selectedSeries != null && !selectionMode && !showSeriesList -> SeriesDetailContent(
                     selectedSeries, state.libraryBooks.filter { state.customSeriesByBookId[it.id]?.name == selectedSeries }, state,
                     onList = { onSeriesListChange(true) }, onEdit = { editingSeriesName = selectedSeries }, onOpenBook = onOpenBook, onReadBook = onReadBook,
-                    onRename = { selectedSeriesNames = setOf(selectedSeries); renameInput = selectedSeries; renameSeriesDialog = true },
                     onFavorite = { onToggleSeriesFavorite(selectedSeries) }, onRead = onMarkRead, onUnread = onMarkUnread, onHidden = onSetBooksHidden,
                     onDelete = { onDeleteSeries(setOf(selectedSeries)); onSelectedSeriesChange(null) }, onSearchFacet = onSearchFacet, onSearchLanguage = onSearchLanguage,
                     onLoadPreview = onLoadSeriesPreview,
@@ -880,21 +872,6 @@ fun LibraryScreen(
                 renameBookDialog = false
                 selectionMode = false
                 selectedIds = emptySet()
-            },
-        )
-    }
-    if (renameSeriesDialog) {
-        val oldName = selectedSeriesNames.singleOrNull()
-        RenameDialog(
-            title = strings[R.string.ui_rename_series],
-            value = renameInput,
-            onValueChange = { renameInput = it },
-            onDismiss = { renameSeriesDialog = false },
-            onConfirm = {
-                oldName?.let { onRenameSeries(it, renameInput) }
-                renameSeriesDialog = false
-                seriesSelectionMode = false
-                selectedSeriesNames = emptySet()
             },
         )
     }

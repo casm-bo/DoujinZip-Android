@@ -35,7 +35,7 @@ class LibraryScrollRestoreTest {
                     onOpenBook = {}, onToggleFavorite = {}, onToggleSeriesFavorite = {}, onToggleRead = {}, onAddFavorites = {},
                     onMarkRead = {}, onMarkUnread = {}, onAssignSeries = { _, _ -> }, onAppendSeries = { _, _ -> true },
                     onSetBooksHidden = { _, _ -> }, onDeleteBooks = {}, onRenameBook = { _, _ -> }, onRemoveBooksFromSeries = {},
-                    onRenameSeries = { _, _ -> }, onMergeSeries = { _, _ -> }, onDeleteSeries = {}, onAutoCreateSeries = {},
+                    onMergeSeries = { _, _ -> }, onDeleteSeries = {}, onAutoCreateSeries = {},
                     onSeriesModeChange = {}, onSelectedSeriesChange = {}, onBackToSearch = {}, pageKey = "late-data",
                     initialScrollAnchorKey = "book:fixture-20", initialScrollIndex = 20, initialScrollOffset = 37,
                     onScrollChange = { anchor, index, offset -> saved += Triple(anchor, index, offset) })

@@ -53,7 +53,7 @@ class LibraryScrollBenchmarkTest {
                     onReadFilterChange = {}, onVisibilityFilterChange = {}, onSortChange = {}, onLocationChange = {}, onRefresh = {}, onOpenBook = {},
                     onToggleFavorite = {}, onToggleSeriesFavorite = {}, onToggleRead = {}, onAddFavorites = {}, onMarkRead = {}, onMarkUnread = {},
                     onAssignSeries = { _, _ -> }, onAppendSeries = { _, _ -> true }, onSetBooksHidden = { _, _ -> },
-                    onDeleteBooks = {}, onRenameBook = { _, _ -> }, onRemoveBooksFromSeries = {}, onRenameSeries = { _, _ -> }, onMergeSeries = { _, _ -> },
+                    onDeleteBooks = {}, onRenameBook = { _, _ -> }, onRemoveBooksFromSeries = {}, onMergeSeries = { _, _ -> },
                     onDeleteSeries = {}, onAutoCreateSeries = {}, onSeriesModeChange = {}, onSelectedSeriesChange = {}, onBackToSearch = {},
                     pageKey = "fixture", initialScrollAnchorKey = null, initialScrollIndex = 0, initialScrollOffset = 0,
                     onScrollChange = { anchor, index, offset ->

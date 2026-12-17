@@ -1032,7 +1032,6 @@ private fun LibraryTabContent(
                 onDeleteBooks = viewModel::deleteLibraryBooks,
                 onRenameBook = viewModel::renameLibraryBook,
                 onRemoveBooksFromSeries = viewModel::removeLibraryBooksFromSeries,
-                onRenameSeries = viewModel::renameLibrarySeries,
                 onMergeSeries = viewModel::mergeLibrarySeries,
                 onDeleteSeries = viewModel::deleteLibrarySeries,
                 onAutoCreateSeries = viewModel::autoCreateLibrarySeries,
