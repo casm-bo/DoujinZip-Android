@@ -502,6 +502,7 @@
     <string name="ui_webtoon_image_error">Cannot display this image in webtoon mode. Retry or use page mode.</string>
     <string name="ui_detail_options">Detail options</string>
     <string name="ui_edit_metadata">Edit metadata</string>
+    <string name="ui_edit_cover">Edit cover</string>
     <string name="ui_cover_from_page">Cover from gallery page</string>
     <string name="ui_cover_from_image">Cover from external image</string>
     <string name="ui_source_series">Original / parody</string>

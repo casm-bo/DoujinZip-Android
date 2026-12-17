@@ -502,6 +502,7 @@
     <string name="ui_webtoon_image_error">웹툰 모드로 이미지를 표시할 수 없습니다. 재시도하거나 일반 페이지를 사용해 주세요.</string>
     <string name="ui_detail_options">상세 옵션</string>
     <string name="ui_edit_metadata">메타데이터 편집</string>
+    <string name="ui_edit_cover">표지 편집</string>
     <string name="ui_cover_from_page">작품 페이지에서 표지 선택</string>
     <string name="ui_cover_from_image">외부 이미지에서 표지 선택</string>
     <string name="ui_source_series">원작 / 패러디</string>

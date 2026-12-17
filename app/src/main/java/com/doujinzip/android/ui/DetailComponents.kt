@@ -86,6 +86,7 @@ internal fun PresentationActions(value: GalleryPresentation, record: Presentatio
     val strings = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
+    var coverMenu by remember { mutableStateOf(false) }
     var editor by rememberSaveable(value.key) { mutableStateOf(false) }
     var coverPicker by rememberSaveable(value.key) { mutableStateOf(false) }
     val coverLabel = strings[if (coverFromWorks) R.string.ui_cover_from_work else R.string.ui_cover_from_page]
@@ -94,16 +95,25 @@ internal fun PresentationActions(value: GalleryPresentation, record: Presentatio
         uri?.let { onCover(latestValue, ReaderImageSource(it.toString())) }
     }
     Row {
-        if (editable) IconButton(onClick = { editor = true }, enabled = !busy,
-            modifier = Modifier.semantics { contentDescription = strings[R.string.ui_edit_metadata] }) { ActionIcon(ActionSymbol.PHOTO) }
+        if (editable) Box {
+            IconButton(onClick = { coverMenu = true }, enabled = !busy,
+                modifier = Modifier.semantics { contentDescription = strings[R.string.ui_edit_cover] }) { ActionIcon(ActionSymbol.PHOTO) }
+            DropdownMenu(expanded = coverMenu, onDismissRequest = { coverMenu = false }) {
+                DropdownMenuItem(text = { Text(coverLabel) }, leadingIcon = { ActionIcon(ActionSymbol.PAGE) },
+                    enabled = sources.isNotEmpty(), onClick = { coverMenu = false; coverPicker = true })
+                DropdownMenuItem(text = { Text(strings[R.string.ui_cover_from_image]) }, leadingIcon = { ActionIcon(ActionSymbol.FOLDER) },
+                    onClick = { coverMenu = false; external.launch(arrayOf("image/*")) })
+                if (onResetCover != null) DropdownMenuItem(text = { Text(strings[R.string.ui_reset_cover]) },
+                    leadingIcon = { ActionIcon(ActionSymbol.REFRESH) }, onClick = { coverMenu = false; onResetCover() })
+            }
+        }
         Box {
         IconButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.semantics { contentDescription = strings[R.string.ui_detail_options] }) { ActionIcon(ActionSymbol.SETTINGS) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (editable) {
-            DropdownMenuItem(text = { Text(coverLabel) }, leadingIcon = { ActionIcon(ActionSymbol.PAGE) }, enabled = sources.isNotEmpty(), onClick = { menu = false; coverPicker = true })
-            DropdownMenuItem(text = { Text(strings[R.string.ui_cover_from_image]) }, leadingIcon = { ActionIcon(ActionSymbol.FOLDER) }, onClick = { menu = false; external.launch(arrayOf("image/*")) })
-            if (onResetCover != null) DropdownMenuItem(text = { Text(strings[R.string.ui_reset_cover]) }, leadingIcon = { ActionIcon(ActionSymbol.REFRESH) }, onClick = { menu = false; onResetCover() })
-            if (actions.isNotEmpty()) HorizontalDivider()
+                DropdownMenuItem(text = { Text(strings[R.string.ui_edit_metadata]) }, leadingIcon = { ActionIcon(ActionSymbol.EDIT) },
+                    onClick = { menu = false; editor = true })
+                if (actions.isNotEmpty()) HorizontalDivider()
             }
             actions.forEach { action -> DropdownMenuItem(text = { Text(action.label) }, leadingIcon = { ActionIcon(action.symbol) }, onClick = { menu = false; action.onClick() }) }
             if (editable && record?.conflict != null) {

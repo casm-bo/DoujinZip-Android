@@ -39,18 +39,22 @@ class SeriesDetailTest {
                 onSavePresentation = { value, _ -> saved = value; state = state.copy(presentations = mapOf(value.key to com.doujinzip.android.data.PresentationRecord(value))) },
                 onCover = { value, source -> assertEquals(seriesCoverPresentationKey("Fixture series"), value.key); selected = source })
         } } }
-        fun settings() {
-            compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription(strings.getString(R.string.ui_detail_options)))
-            compose.onNodeWithContentDescription(strings.getString(R.string.ui_detail_options)).performClick()
+        fun openMenu(label: Int) {
+            val description = strings.getString(label)
+            compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription(description))
+            compose.onNodeWithContentDescription(description).performClick()
         }
-        settings()
+        openMenu(R.string.ui_edit_cover)
+        compose.onNodeWithText(strings.getString(R.string.ui_edit_metadata)).assertDoesNotExist()
         compose.onNodeWithText(strings.getString(R.string.ui_cover_from_work)).performClick()
         compose.onNode(hasText("Second") and hasAnyAncestor(isDialog())).performClick()
         assertEquals(books.last().coverUri, selected!!.uri)
-        settings()
+        openMenu(R.string.ui_edit_cover)
         compose.onNodeWithText(strings.getString(R.string.ui_cover_from_image)).performClick()
         compose.runOnIdle { assertEquals("content://fixture/external-cover", selected!!.uri) }
-        compose.onNodeWithContentDescription(strings.getString(R.string.ui_edit_metadata)).performClick()
+        openMenu(R.string.ui_detail_options)
+        compose.onNodeWithText(strings.getString(R.string.ui_cover_from_work)).assertDoesNotExist()
+        compose.onNodeWithText(strings.getString(R.string.ui_edit_metadata)).performClick()
         compose.onNode(hasText("Fixture series") and hasAnyAncestor(isDialog())).performTextReplacement("Edited series")
         compose.onNode(hasText("Original artist") and hasAnyAncestor(isDialog())).performTextReplacement("Series artist")
         compose.onNodeWithText(strings.getString(R.string.ui_save)).performClick()
